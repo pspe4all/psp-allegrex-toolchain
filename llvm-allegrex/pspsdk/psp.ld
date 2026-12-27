@@ -1,4 +1,4 @@
-/* A program of the user, at the fixed address where the PSP loads it. */
+/* A program of the user: at the fixed address where the PSP loads it, or at 0 for a PRX, that the PSP moves. */
 OUTPUT_FORMAT("elf32-littlemips")
 OUTPUT_ARCH("mips")
 ENTRY(_start)
@@ -8,7 +8,7 @@ PHDRS { all PT_LOAD FLAGS(7); }
 SECTIONS
 {
   __executable_start = 0;
-  . = 0x08804000;
+  . = DEFINED(__base) ? __base : 0x08804000;
   .text : { *(.text .text.*) } :all
   .init : { KEEP(*(.init)) }
   .fini : { KEEP(*(.fini)) }
@@ -23,10 +23,13 @@ SECTIONS
   .rodata.sceResident : { *(.rodata.sceResident) }
   .rodata.sceNid : { *(.rodata.sceNid) *(SORT_BY_NAME(.rodata.sceNid.*)) }
   .rodata : { *(.rodata .rodata.*) }
-  .preinit_array : { __preinit_array_start = .; KEEP(*(.preinit_array)) __preinit_array_end = .; }
-  .init_array : { __init_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) .init_array)) __init_array_end = .; }
-  .fini_array : { __fini_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.fini_array.*) .fini_array)) __fini_array_end = .; }
-  .data : { *(.data .data.*) *(.sdata .sdata.*) }
+  .data : {
+    /* Here, and not in sections of their own: psp-prxgen forgets those. */
+    __preinit_array_start = .; KEEP(*(.preinit_array)) __preinit_array_end = .;
+    __init_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) .init_array)) __init_array_end = .;
+    __fini_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.fini_array.*) .fini_array)) __fini_array_end = .;
+    *(.data .data.*) *(.sdata .sdata.*)
+  }
   _gp = . + 0x7ff0;
   .bss : { __bss_start = .; *(.sbss .sbss.*) *(.bss .bss.*) *(COMMON) . = ALIGN(4); }
   _end = .;

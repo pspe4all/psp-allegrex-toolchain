@@ -14,7 +14,7 @@ import sys
 
 URL = "https://github.com/pspe4all/llvm-project.git"
 BRANCH = "allegrex-v23.1.8"
-COMMIT = "e50e985888a5fab078449180f76b9f0022d7c813"  # The one that our tests have checked
+COMMIT = "8c515c177020ec679951bd05f56327656f7ae7b0"  # The one that our tests have checked
 PARTS = ["llvm", "clang", "lld", "cmake", "third-party", "libunwind", "libc", "runtimes", "compiler-rt"]
 
 

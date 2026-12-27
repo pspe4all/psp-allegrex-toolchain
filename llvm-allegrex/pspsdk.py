@@ -4,7 +4,8 @@
 
     --fetch   get the sources from GitHub: 73 MB
     --newlib  build newlib first, in WSL: its makefiles need a Unix
-    --test    then run pspsdk/hello.c in the emulator, with both libraries of matrices and both ways to run
+    --test    then run pspsdk/hello.c in the emulator, with both libraries of matrices, at a fixed address and as a PRX
+              in an EBOOT.PBP, and both ways to run
     part      only these folders of pspsdk/src, pthread or builtins
 
 The makefiles of pspsdk need automake. This reads the Makefile.am files instead: they all have the same form, a source
@@ -72,16 +73,17 @@ def patch(libs):
             print(f"{file.name}: applied")
 
 
-def host_tool(libs):
-    """psp-fixup-imports, that finishes a program after the link. It wants a GCC for Windows, for getopt.h."""
-    target = libs / "bin/psp-fixup-imports.exe"
-    if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        (libs / "build-tools").mkdir(exist_ok=True)
-        (libs / "build-tools/config.h").write_text("")
-        tools = libs / "pspsdk/tools"
-        subprocess.run(["gcc", "-static", "-O1", "-w", "-include", "stdint.h", "-I", str(libs / "build-tools"), "-o", str(target),
-                        str(tools / "psp-fixup-imports.c"), str(tools / "sha1.c")], check=True)
+def host_tools(libs):
+    """What finishes a program after the link, a PRX and an EBOOT.PBP. They want a GCC for Windows, for getopt.h."""
+    (libs / "bin").mkdir(parents=True, exist_ok=True)
+    (libs / "build-tools").mkdir(exist_ok=True)
+    (libs / "build-tools/config.h").write_text("")
+    tools = libs / "pspsdk/tools"
+    for name, more in {"psp-fixup-imports": ["sha1.c"], "psp-prxgen": [], "mksfoex": [], "pack-pbp": []}.items():
+        target = libs / "bin" / (name + ".exe")
+        if not target.exists():
+            subprocess.run(["gcc", "-static", "-O1", "-w", "-include", "stdint.h", "-I", str(libs / "build-tools"), "-o", str(target),
+                            *[str(tools / x) for x in [name + ".c", *more]]], check=True)
 
 
 def test(args):
@@ -90,16 +92,17 @@ def test(args):
     (out / "ms0").mkdir(parents=True, exist_ok=True)
     expected = (HERE / "pspsdk/hello.txt").read_text().split("\n")
     for library in ("pspgum", "pspgum_vfpu"):
-        program = out / (library + ".elf")
-        subprocess.run([sys.executable, str(HERE / "psplink.py"), "--root", str(args.root), str(HERE / "pspsdk/hello.c"), "-o", str(program),
-                        "-l", library, "-l", "pspgu"], check=True)
-        for mode in ("slow", "none"):
-            p = subprocess.run([str(args.emu), "--use-interpreter=" + mode, f"--test-prx={program}", f"--ms0={out / 'ms0'}"], cwd=args.emu.parent,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
-            difference = list(difflib.unified_diff(expected, p.stdout.split("\n"), "expected", "printed", lineterm="", n=0))
-            print(f"hello, {library}, --use-interpreter={mode}: {'different' if difference else 'right'}")
-            print("\n".join(difference[:20]), end="\n" if difference else "")
-            bad += bool(difference)
+        for kind in ("elf", "pbp"):
+            program = out / f"{library}.{kind}"
+            subprocess.run([sys.executable, str(HERE / "psplink.py"), "--root", str(args.root), str(HERE / "pspsdk/hello.c"), "-o", str(program),
+                            "-l", library, "-l", "pspgu"], check=True)
+            for mode in ("slow", "none"):
+                p = subprocess.run([str(args.emu), "--use-interpreter=" + mode, f"--test-prx={program}", f"--ms0={out / 'ms0'}"], cwd=args.emu.parent,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
+                difference = list(difflib.unified_diff(expected, p.stdout.split("\n"), "expected", "printed", lineterm="", n=0))
+                print(f"hello, {library}, {kind}, --use-interpreter={mode}: {'different' if difference else 'right'}")
+                print("\n".join(difference[:20]), end="\n" if difference else "")
+                bad += bool(difference)
     return bad
 
 
@@ -233,7 +236,7 @@ def main():
         listing.write_text("\n".join(o.as_posix() for o in objects))
         subprocess.run([str(tools / "llvm-ar.exe"), "rcs", str(target), "@" + str(listing)], check=True)
     print(f"{total - len(failed)} of {total} objects ({len(jobs)} compiled now), {len([a for a in archives if a])} libraries")
-    host_tool(libs)
+    host_tools(libs)
     if failed:
         return 1
     return 1 if args.test and test(args) else 0

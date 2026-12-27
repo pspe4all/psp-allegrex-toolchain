@@ -1,6 +1,12 @@
 """Compile and link a program for the PSP with our Clang, newlib and pspsdk.
 
     python llvm-allegrex/psplink.py [--root FOLDER] file.c ... -o program.elf [-l pspgum -l pspgu] [options of Clang]
+
+    -o program.elf  at a fixed address, for the emulator
+    -o program.prx  the same, that the PSP can load anywhere
+    -o EBOOT.PBP    what the PSP shows in its menu, with a PRX inside: put it in ms0:/PSP/GAME/name/
+    --module        with a .prx: no main, but its own module_start, as in a module of the kernel; it imports nothing
+    --title text    the name in the menu; --icon file.png is its picture, of 144 by 80
 """
 import argparse
 import os
@@ -27,9 +33,17 @@ def main():
     parser.add_argument("sources", nargs="+", type=pathlib.Path)
     parser.add_argument("-o", dest="output", type=pathlib.Path, required=True)
     parser.add_argument("-l", dest="libraries", action="append", default=[])
+    parser.add_argument("--title")
+    parser.add_argument("--module", action="store_true")
+    parser.add_argument("--icon", type=pathlib.Path)
     parser.add_argument("--root", type=pathlib.Path, default=os.environ.get("PSP_LLVM"), required="PSP_LLVM" not in os.environ)
     args, options = parser.parse_known_args()
-    tools, psp = args.root / "build/bin", args.root / "libs/install/psp"
+    kind = args.output.suffix.lower()
+    if kind not in (".elf", ".prx", ".pbp"):
+        parser.error("the output is an .elf, a .prx or a .pbp")
+    if args.module and kind != ".prx":
+        parser.error("a module is a .prx")
+    tools, psp, host = args.root / "build/bin", args.root / "libs/install/psp", args.root / "libs/bin"
     folder = args.output.parent / (args.output.stem + ".objects")
     folder.mkdir(parents=True, exist_ok=True)
     objects = []
@@ -46,10 +60,26 @@ def main():
             s = text
         call([tools / "clang.exe", *FLAGS, *options, "-isystem", psp / "include", "-isystem", psp / "sdk/include", "-c", s, "-o", o])
     paths = ["-L", psp / "lib", "-L", psp / "sdk/lib"]
-    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "-o", args.output, psp / "sdk/lib/crt0.o", psp / "sdk/lib/crti.o", *objects, *paths,
+    if kind == ".elf":
+        elf, start = args.output, [psp / "sdk/lib/crt0.o"]
+    else:  # at 0, with its relocations
+        elf = folder / (args.output.stem + ".elf")
+        start = ["--defsym=__base=0", "--emit-relocs", "--entry=module_start", psp / "sdk/lib/prxexports.o"]
+        if not args.module:
+            start.append(psp / "sdk/lib/crt0_prx.o")
+    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "-o", elf, *start, psp / "sdk/lib/crti.o", *objects, *paths,
           "--start-group", *["-l" + x for x in args.libraries + LIBRARIES], "-lcglue", "-lpthread", "-lpthreadglue", "-lc", "-lm",
           "-lclang_rt.builtins", "--end-group"])
-    call([args.root / "libs/bin/psp-fixup-imports.exe", args.output])
+    if not args.module:  # which may import nothing: this tool refuses that
+        call([host / "psp-fixup-imports.exe", elf])
+    if kind == ".elf":
+        return
+    prx = args.output if kind == ".prx" else folder / (args.output.stem + ".prx")
+    call([host / "psp-prxgen.exe", elf, prx])
+    if kind == ".pbp":
+        sfo = folder / "PARAM.SFO"
+        call([host / "mksfoex.exe", "-d", "MEMSIZE=2", args.title or args.sources[0].stem, sfo])  # MEMSIZE: all the memory of the PSP-2000 and later
+        call([host / "pack-pbp.exe", args.output, sfo, args.icon or "NULL", "NULL", "NULL", "NULL", "NULL", prx, "NULL"])
 
 
 if __name__ == "__main__":

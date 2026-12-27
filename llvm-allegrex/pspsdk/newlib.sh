@@ -16,5 +16,7 @@ cd $libs/build-newlib
     --enable-newlib-multithread --enable-newlib-io-c99-formats --enable-newlib-iconv \
     --enable-newlib-iconv-encodings=us_ascii,utf8,utf16,utf_16be,utf_16le,ucs_2,ucs_2be,ucs_2le,ucs_2_internal,ucs_4_internal,iso_8859_1 \
     > configure.txt 2>&1 || { tail -20 configure.txt; exit 1; }
+# make does not know that the compiler has changed.
+[ $root/build/bin/clang.exe -nt built ] && find . \( -name "*.o" -o -name "*.a" \) -delete
 { make -j $jobs all-target-newlib && make install-target-newlib; } > make.txt 2>&1 || { grep -E 'error:|\*\*\*' make.txt | head -40; exit 1; }
-echo "newlib: done"
+touch built; echo "newlib: done"

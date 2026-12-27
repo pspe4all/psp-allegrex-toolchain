@@ -11,11 +11,15 @@ The compilers are in three other repositories. Our work is not on their default 
 | binutils (assembler, linker) | 2.44 | [pspe4all/binutils-gdb, `allegrex-v2.44`](https://github.com/pspe4all/binutils-gdb/tree/allegrex-v2.44) |
 | LLVM, Clang, lld | 23.1.8 | [pspe4all/llvm-project, `allegrex-v23.1.8`](https://github.com/pspe4all/llvm-project/tree/allegrex-v23.1.8) |
 
+The same work on the LLVM 24 in development is in
+[`allegrex-llvm24`](https://github.com/pspe4all/llvm-project/tree/allegrex-llvm24). The scripts here take 23.1.8.
+
 GCC and binutils build on the work of [pspdev](https://github.com/pspdev), by David Guillen Fandos, Marcus R. Brown,
 Francisco Javier Trujillo Mata and others.
 
-> **Status, December 2026: tested in our emulator only, never on a real PSP.** An error that the emulator and
-> the compilers share would not show. If you try them on a console, please tell us.
+> **Status, December 2026: tested in our emulator, hardly at all on a real PSP.** One program made by Clang,
+> [`cycles.c`](llvm-allegrex/pspsdk/cycles.c), has run to its end on a console. An error that the emulator and
+> the compilers share would not show elsewhere. If you try them on a console, please tell us.
 
 ## An example
 

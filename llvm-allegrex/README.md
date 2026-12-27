@@ -5,6 +5,7 @@
 | `fetch.py` | Gets the sources of our branch |
 | `build.ps1` | Builds Clang, lld and the tools |
 | `pspsdk.py`, `psplink.py` | newlib, pspsdk and pthread-embedded with Clang; compile and link a program with them |
+| `pspsdk/cycles.c`, `cycles_count.c` | Count the cycles of the instructions on a real PSP |
 | `lit.py` | The MIPS tests of LLVM, Clang and lld |
 | `tests/` | Programs that run in the emulator |
 
@@ -37,6 +38,7 @@ In inline assembly, `C` asks for a VFPU register, `Yc` for a column and `Yr` for
 
 - Scalars, vectors of 2, 3 and 4, matrices, rows and columns work, and so does the assembler.
 - Clang keeps values in `M400` to `M700` across calls, as [the convention](../docs/psp-vfpu-abi.md) allows.
+- The code is scheduled with the cycles of each instruction, some of them measured on a real PSP.
 - C++ exceptions: not tried, there is no libunwind nor libc++abi for the PSP yet.
 - Automatic vectorisation is off: it lost time. To try it: `-mllvm -mips-vfpu-vectorize`.
 - Clang's `matrix_type` does not become `vmmul`: call `vfpu_mul4`.
@@ -46,13 +48,42 @@ In inline assembly, `C` asks for a VFPU register, `Yc` for a column and `Yr` for
 ```powershell
 python llvm-allegrex/pspsdk.py --fetch --newlib
 python llvm-allegrex/psplink.py file.c -o program.elf -l pspgum -l pspgu
+python llvm-allegrex/psplink.py file.c -o EBOOT.PBP -l pspgum -l pspgu --title "My program"
 ```
 
 The first command gets the sources of pspdev (73 MB) and builds newlib 4.6, pthread-embedded and pspsdk, with
 `pspsdk/pspgum_vfpu.patch`. It needs WSL for newlib, with `make`, `python3` and a C compiler there, and a GCC for Windows
-in the `PATH` for one tool of pspsdk. The second links a
-program at a fixed address: neither PRX nor `EBOOT.PBP` yet.
+in the `PATH` for four tools of pspsdk. The name of the output chooses what `psplink.py` makes:
+
+| Output | |
+|---|---|
+| `.elf` | A program at a fixed address, for an emulator |
+| `.prx` | The same, which the PSP can load anywhere. With `--module`, a module that has its own `module_start` |
+| `.PBP` | For the menu of the PSP: copy it to `PSP/GAME/a-name/EBOOT.PBP`. It is not signed, so it needs a custom firmware |
+
 `psplink.py` has nothing to do with PSPLINK, the debugger of pspdev for a console.
+
+## Count cycles on a PSP
+
+`cycles.c` runs 79 sequences of instructions and writes `cycles.txt`. It reads `Count`, the cycle counter of the
+processor, which only the kernel can do: a small module does it, with the interrupts off for about 20 milliseconds.
+Put both files in the same folder of `PSP/GAME`:
+
+```powershell
+python llvm-allegrex/psplink.py llvm-allegrex/pspsdk/cycles_count.c -o cycles_count.prx --module
+python llvm-allegrex/psplink.py llvm-allegrex/pspsdk/cycles.c -o EBOOT.PBP -l psppower --title "Cycles"
+```
+
+What we learnt from it, where it differs from the figures that were known:
+
+| Instruction | Before the next one | Result |
+|---|---|---|
+| `vmin`, `vmax`, `vsge`, `vslt`, `vscmp`, `vsgn` | 1 | 5 |
+| `add.s`, `mul.s`, `mov.s` | 1 | 5 |
+| `div.s` | 30 | 31 |
+| `sqrt.s` | 29 | 30 |
+
+The clock came out at 360 MHz where 333 were asked, and we do not know why yet: results from other models are welcome.
 
 ## Test
 
