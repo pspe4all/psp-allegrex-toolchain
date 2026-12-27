@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.sha512 text eol=lf
+*.want text eol=lf
+*.txt text eol=lf
+*.S text eol=lf
+*.ld text eol=lf
+no-texinfo/makeinfo text eol=lf

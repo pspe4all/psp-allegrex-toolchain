@@ -1,0 +1,4 @@
+# Read by Linux, or compared byte for byte.
+pspsdk/*.sh text eol=lf
+pspsdk/*.patch text eol=lf
+pspsdk/*.txt text eol=lf

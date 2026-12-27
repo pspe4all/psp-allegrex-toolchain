@@ -1,0 +1,48 @@
+.set reorder\nc.eq.s $f0,$f1\nbc1t .+8
+.set reorder\nsv.q C000,0($4),wb\njr $31
+.set reorder\nsv.q C000,0($4)\njr $31
+.set reorder\nvcmp.s EQ,S000,S001\nbvt 0,.+8
+jr $31\nsv.q C000,0($4),wb
+lv.q C000,8($4)
+lv.s S000,0x12342($4)
+lv.s S000,2($4)
+lvl.q C000,0($4)
+sv.q C000,0($4),wb\naddu $2,$3,$4\nvadd.q C010,C020,C030
+sv.q C000,0($4),wb\nlv.q C010,0($5)
+sv.q C000,0($4),wb\nsv.q C000,16($4),wb\njr $31\nnop
+sv.q C000,0($4),wb\nvadd.q C010,C020,C030\nlv.q C010,0($5)
+sv.q C000,0($4),wb\nvnop\nvadd.s S000,S001,S002
+sv.q C000,0($4),wb\nvnop\nvnop\nlv.q C010,0($5)
+sv.q C000,0($4),wb\nvnop\nvnop\nvnop\nvnop\nvnop\nlv.q C010,0($5)
+sv.q C000,0($4),wb\nvpfxs x,x,x,x\nvadd.q C010,C020,C030
+sv.q C000,0x12340($4),wb\nlv.q C010,0x12340($5)
+sv.q C000,3($4)
+ulv.q C010,0x12344($4)
+ulv.q C010,4($4)
+ulv.q C010,sym
+ulv.q C010,sym($4)
+ulv.q C010,sym+4
+ulv.q R010,4($4)
+ulv.q R100,4($4)
+usv.q C010,0x7ffc($4)
+vdiv.p R020,C012,R122
+vdiv.q C000,C000,C020
+vdiv.q C000,C010,R120
+vdiv.q C000,R000,C020
+vdiv.q C010,R100,C020
+vdiv.t C001,C011,R120
+vdiv.t C101,C011,R020
+vfim.s S000,-0.3333333
+vfim.s S000,0.0
+vfim.s S000,0.0128555
+vfim.s S000,0.99999
+vfim.s S000,1e-8
+vfim.s S000,1e9
+vfim.s S000,65504.0
+vflush\nlv.s S000,0($5)
+vflush\nvadd.s S000,S001,S002
+vhtfm2.p C000,E100,C200
+vhtfm2.p C002,E100,C200
+vhtfm3.t C000,E100,C200
+vhtfm3.t C001,E100,C200
+vhtfm3.t R020,E100,C200

@@ -1,0 +1,35 @@
+/* A program of the user, at the fixed address where the PSP loads it. */
+OUTPUT_FORMAT("elf32-littlemips")
+OUTPUT_ARCH("mips")
+ENTRY(_start)
+
+PHDRS { all PT_LOAD FLAGS(7); }
+
+SECTIONS
+{
+  __executable_start = 0;
+  . = 0x08804000;
+  .text : { *(.text .text.*) } :all
+  .init : { KEEP(*(.init)) }
+  .fini : { KEEP(*(.fini)) }
+  .sceStub.text : { *(.sceStub.text) *(SORT_BY_NAME(.sceStub.text.*)) }
+  .lib.ent.top : { KEEP(*(.lib.ent.top)) }
+  .lib.ent : { KEEP(*(.lib.ent)) }
+  .lib.ent.btm : { KEEP(*(.lib.ent.btm)) }
+  .lib.stub.top : { KEEP(*(.lib.stub.top)) }
+  .lib.stub : { KEEP(*(.lib.stub)) }
+  .lib.stub.btm : { KEEP(*(.lib.stub.btm)) }
+  .rodata.sceModuleInfo : { KEEP(*(.rodata.sceModuleInfo)) }
+  .rodata.sceResident : { *(.rodata.sceResident) }
+  .rodata.sceNid : { *(.rodata.sceNid) *(SORT_BY_NAME(.rodata.sceNid.*)) }
+  .rodata : { *(.rodata .rodata.*) }
+  .preinit_array : { __preinit_array_start = .; KEEP(*(.preinit_array)) __preinit_array_end = .; }
+  .init_array : { __init_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) .init_array)) __init_array_end = .; }
+  .fini_array : { __fini_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.fini_array.*) .fini_array)) __fini_array_end = .; }
+  .data : { *(.data .data.*) *(.sdata .sdata.*) }
+  _gp = . + 0x7ff0;
+  .bss : { __bss_start = .; *(.sbss .sbss.*) *(.bss .bss.*) *(COMMON) . = ALIGN(4); }
+  _end = .;
+  end = .;
+  /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.pdr) *(.comment) *(.note.*) *(.eh_frame) }
+}

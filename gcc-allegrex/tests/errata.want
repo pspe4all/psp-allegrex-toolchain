@@ -1,0 +1,48 @@
+[.set reorder\nc.eq.s $f0,$f1\nbc1t .+8] -> c.eq.s $f0,$f1; nop ; bc1t 0x10; nop ; 
+[.set reorder\nsv.q C000,0($4),wb\njr $31] -> sv.q C000.q,0(a0),wb; vnop ; vnop ; vnop ; vnop ; jr ra; vnop ; 
+[.set reorder\nsv.q C000,0($4)\njr $31] -> jr ra; sv.q C000.q,0(a0); 
+[.set reorder\nvcmp.s EQ,S000,S001\nbvt 0,.+8] -> vcmp.s EQ,S000.s,S001.s; bvt 0,0xc; nop ; 
+[jr $31\nsv.q C000,0($4),wb] -> Warning: sv.q in a branch delay slot: the errata of the VFPU can't be worked around
+[lv.q C000,8($4)] -> lv.q C000.q,8(a0); 
+[lv.s S000,0x12342($4)] -> Error: the offset of lv.s must be a multiple of 4
+[lv.s S000,2($4)] -> Error: the offset of lv.s must be a multiple of 4
+[lvl.q C000,0($4)] -> Error: lvl.q corrupts the FPU, use ulv.q or lv.s
+[sv.q C000,0($4),wb\naddu $2,$3,$4\nvadd.q C010,C020,C030] -> sv.q C000.q,0(a0),wb; addu v0,v1,a0; vnop ; vadd.q C010.q,C020.q,C030.q; 
+[sv.q C000,0($4),wb\nlv.q C010,0($5)] -> sv.q C000.q,0(a0),wb; vnop ; vnop ; vnop ; vnop ; vnop ; lv.q C010.q,0(a1); 
+[sv.q C000,0($4),wb\nsv.q C000,16($4),wb\njr $31\nnop] -> sv.q C000.q,0(a0),wb; sv.q C000.q,16(a0),wb; vnop ; vnop ; vnop ; vnop ; vnop ; jr ra; nop ; 
+[sv.q C000,0($4),wb\nvadd.q C010,C020,C030\nlv.q C010,0($5)] -> sv.q C000.q,0(a0),wb; vnop ; vadd.q C010.q,C020.q,C030.q; vnop ; vnop ; vnop ; vnop ; lv.q C010.q,0(a1); 
+[sv.q C000,0($4),wb\nvnop\nvadd.s S000,S001,S002] -> sv.q C000.q,0(a0),wb; vnop ; vadd.s S000.s,S001.s,S002.s; 
+[sv.q C000,0($4),wb\nvnop\nvnop\nlv.q C010,0($5)] -> sv.q C000.q,0(a0),wb; vnop ; vnop ; vnop ; vnop ; vnop ; lv.q C010.q,0(a1); 
+[sv.q C000,0($4),wb\nvnop\nvnop\nvnop\nvnop\nvnop\nlv.q C010,0($5)] -> sv.q C000.q,0(a0),wb; vnop ; vnop ; vnop ; vnop ; vnop ; lv.q C010.q,0(a1); 
+[sv.q C000,0($4),wb\nvpfxs x,x,x,x\nvadd.q C010,C020,C030] -> sv.q C000.q,0(a0),wb; vpfxs x,x,x,x; vadd.q C010.q,C020.q,C030.q; 
+[sv.q C000,0x12340($4),wb\nlv.q C010,0x12340($5)] -> lui at,0x1; addu at,at,a0; sv.q C000.q,9024(at),wb; vnop ; vnop ; vnop ; vnop ; vnop ; lui at,0x1; addu at,at,a1; lv.q C010.q,9024(at); 
+[sv.q C000,3($4)] -> Error: the offset of sv.q must be a multiple of 4
+[ulv.q C010,0x12344($4)] -> lui at,0x1; ori at,at,0x2344; addu at,at,a0; lv.s S010.s,0(at); lv.s S011.s,4(at); lv.s S012.s,8(at); lv.s S013.s,12(at); 
+[ulv.q C010,4($4)] -> lv.s S010.s,4(a0); lv.s S011.s,8(a0); lv.s S012.s,12(a0); lv.s S013.s,16(a0); 
+[ulv.q C010,sym] -> lui at,0x0; addiu at,at,0; lv.s S010.s,0(at); lv.s S011.s,4(at); lv.s S012.s,8(at); lv.s S013.s,12(at); 
+[ulv.q C010,sym($4)] -> lui at,0x0; addiu at,at,0; addu at,at,a0; lv.s S010.s,0(at); lv.s S011.s,4(at); lv.s S012.s,8(at); lv.s S013.s,12(at); 
+[ulv.q C010,sym+4] -> lui at,0x0; addiu at,at,4; lv.s S010.s,0(at); lv.s S011.s,4(at); lv.s S012.s,8(at); lv.s S013.s,12(at); 
+[ulv.q R010,4($4)] -> Error: register type mismatch: a quad register is required `ulv.q R010,4($4)'
+[ulv.q R100,4($4)] -> lv.s S100.s,4(a0); lv.s S110.s,8(a0); lv.s S120.s,12(a0); lv.s S130.s,16(a0); 
+[usv.q C010,0x7ffc($4)] -> li at,32764; addu at,at,a0; svl.q C010.q,12(at); svr.q C010.q,0(at); 
+[vdiv.p R020,C012,R122] -> vdiv.s S020.s,S012.s,S122.s; vdiv.s S030.s,S013.s,S132.s; 
+[vdiv.q C000,C000,C020] -> vdiv.s S000.s,S000.s,S020.s; vdiv.s S001.s,S001.s,S021.s; vdiv.s S002.s,S002.s,S022.s; vdiv.s S003.s,S003.s,S023.s; 
+[vdiv.q C000,C010,R120] -> Error: VFPU register type mismatch: a quad register is required `vdiv.q C000,C010,R120'
+[vdiv.q C000,R000,C020] -> Error: destination register conflict (C000) `vdiv.q C000,R000,C020'
+[vdiv.q C010,R100,C020] -> vdiv.s S010.s,S100.s,S020.s; vdiv.s S011.s,S110.s,S021.s; vdiv.s S012.s,S120.s,S022.s; vdiv.s S013.s,S130.s,S023.s; 
+[vdiv.t C001,C011,R120] -> Error: VFPU register type mismatch: a triple register is required `vdiv.t C001,C011,R120'
+[vdiv.t C101,C011,R020] -> Error: VFPU register type mismatch: a triple register is required `vdiv.t C101,C011,R020'
+[vfim.s S000,-0.3333333] -> vfim.s S000.s,-0.333252; 
+[vfim.s S000,0.0] -> vfim.s S000.s,+0; 
+[vfim.s S000,0.0128555] -> vfim.s S000.s,0.0128555; 
+[vfim.s S000,0.99999] -> vfim.s S000.s,1; 
+[vfim.s S000,1e-8] -> Warning: constant too small for a half float, it becomes zero
+[vfim.s S000,1e9] -> Warning: constant too large for a half float, it becomes infinite
+[vfim.s S000,65504.0] -> vfim.s S000.s,65504; 
+[vflush\nlv.s S000,0($5)] -> vflush ; vnop ; vnop ; vnop ; vnop ; vnop ; lv.s S000.s,0(a1); 
+[vflush\nvadd.s S000,S001,S002] -> vflush ; vadd.s S000.s,S001.s,S002.s; 
+[vhtfm2.p C000,E100,C200] -> vhtfm2.p C000.p,E100.p,C200.p; 
+[vhtfm2.p C002,E100,C200] -> Error: vhtfm2.p gives a wrong result in the end of a column or a row
+[vhtfm3.t C000,E100,C200] -> vhtfm3.t C000.t,E100.t,C200.t; 
+[vhtfm3.t C001,E100,C200] -> Error: vhtfm3.t gives a wrong result in the end of a column or a row
+[vhtfm3.t R020,E100,C200] -> Error: VFPU register type mismatch: a triple register is required `vhtfm3.t R020,E100,C200'
