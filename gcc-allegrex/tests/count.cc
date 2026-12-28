@@ -18,4 +18,13 @@ void lanes (Q *p) { Q a = p[0], b = p[1], c = p[2], d = p[3]; p[0] = (Q) { a[0],
 void shuffles (Q *p) { QI l = { 0, 4, 1, 5 }, h = { 2, 6, 3, 7 }; Q a = SH (p[0], p[2], l), b = SH (p[1], p[3], l), c = SH (p[0], p[2], h), d = SH (p[1], p[3], h); p[0] = SH (a, b, l); p[1] = SH (a, b, h); p[2] = SH (c, d, l); p[3] = SH (c, d, h); } // 9
 Q xyz (const Q *p, Q s) { Q a = p[0], b = p[1], c = p[2], d = p[3]; Q x = { a[0], b[0], c[0], d[0] }, y = { a[1], b[1], c[1], d[1] }, z = { a[2], b[2], c[2], d[2] }; return x * s[0] + y * s[1] + z * s[2]; } // 16
 Q across (Q a, Q b, Q c, Q d) { Q r = { d[2], b[2], a[2], c[2] }; return r + a; } // 4
+Q conjugate (Q q) { return vfpu_set4 (-q[0], -q[1], -q[2], q[3]); } // 4
+Q signed_lanes (Q q) { return vfpu_set4 (q[3], q[2], -q[1], -q[0]); } // 4
+Q constants (Q q) { return vfpu_set4 (q[1], 0, -q[2], 1); } // 4
+Q one_lane (Q a, Q b) { a[3] = b[3]; return a; } // 2
+Q one_lane_shuffle (Q a, Q b) { return SH (a, b, (QI) { 0, 1, 2, 7 }); } // 2
+float dot3 (const float *p, Q b) { return vfpu_dot3 (vfpu_load3 (p), b); } // 7
+void minus (float *r, Q a) { *r = -vfpu_dot4 (a, a); } // 4
+int is_zero (Q a, int x) { return vfpu_dot3 (a, a) == 0 ? x : 7; } // 8
+M new_column (M m, Q a, Q b) { return vfpu_set_column4 (m, a + b, 3); } // 2
 }

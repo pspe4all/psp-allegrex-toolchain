@@ -3,7 +3,7 @@
 # The archives must be in $PSP_GCC/dl: see README.md.
 . "$(dirname "$0")/env.sh"; set -e
 # Our changes: the address of the fork, the official version, and the commit that our tests have checked.
-GCC_FORK="https://github.com/pspe4all/gcc.git 78d4ac73dd391005b895a6148cd9831e28e1208b 40266958d529d5b701c70ca593d4414b0600c21c"
+GCC_FORK="https://github.com/pspe4all/gcc.git 78d4ac73dd391005b895a6148cd9831e28e1208b e41f7413206bab2f7a053945bedc5b51ee1dfc79"
 BINUTILS_FORK="https://github.com/pspe4all/binutils-gdb.git 815d9a14cbbb3b81843f7566222c87fb22e7255d 04cf1b67075106ade4c88ddefa2995d3c3cbb789"
 STEPS=${*:-sources binutils gcc libgcc libsupcxx}
 
