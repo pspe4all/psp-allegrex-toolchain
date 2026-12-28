@@ -1,0 +1,145 @@
+--- a/libunwind/include/__libunwind_config.h
++++ b/libunwind/include/__libunwind_config.h
+@@ -105,7 +105,7 @@
+ #  define _LIBUNWIND_CURSOR_SIZE 24
+ #  define _LIBUNWIND_HIGHEST_DWARF_REGISTER _LIBUNWIND_HIGHEST_DWARF_REGISTER_HEXAGON
+ # elif defined(__mips__)
+-#  if defined(_ABIO32) && _MIPS_SIM == _ABIO32
++#  if (defined(_ABIO32) && _MIPS_SIM == _ABIO32) || defined(__mips_eabi)
+ #    define _LIBUNWIND_TARGET_MIPS_O32 1
+ #    if defined(__mips_hard_float)
+ #      define _LIBUNWIND_CONTEXT_SIZE 50
+--- a/libunwind/src/Registers.hpp
++++ b/libunwind/src/Registers.hpp
+@@ -3046,12 +3046,11 @@
+ inline Registers_mips_o32::Registers_mips_o32(const void *registers) {
+   static_assert((check_fit<Registers_mips_o32, unw_context_t>::does_fit),
+                 "mips_o32 registers do not fit into unw_context_t");
+-  memcpy(&_registers, static_cast<const uint8_t *>(registers),
+-         sizeof(_registers));
++  memcpy(static_cast<void *>(this), registers, sizeof(*this));
+ }
+ 
+ inline Registers_mips_o32::Registers_mips_o32() {
+-  memset(&_registers, 0, sizeof(_registers));
++  memset(static_cast<void *>(this), 0, sizeof(*this));
+ }
+ 
+ inline bool Registers_mips_o32::validRegister(int regNum) const {
+--- a/libunwind/src/UnwindRegistersRestore.S
++++ b/libunwind/src/UnwindRegistersRestore.S
+@@ -998,7 +998,7 @@
+   r1 = memw(r0+#4)
+   r0 = memw(r0)
+   jumpr r31
+-#elif defined(__mips__) && defined(_ABIO32) && _MIPS_SIM == _ABIO32
++#elif defined(__mips__) && ((defined(_ABIO32) && _MIPS_SIM == _ABIO32) || defined(__mips_eabi))
+ 
+ //
+ // void libunwind::Registers_mips_o32::jumpto()
+@@ -1012,7 +1012,40 @@
+   .set noreorder
+   .set nomacro
+ #ifdef __mips_hard_float
+-#if __mips_fpr != 64
++#ifdef __mips_single_float
++  lwc1  $f0, (4 * 36 + 8 * 0)($4)
++  lwc1  $f1, (4 * 36 + 8 * 0 + 4)($4)
++  lwc1  $f2, (4 * 36 + 8 * 2)($4)
++  lwc1  $f3, (4 * 36 + 8 * 2 + 4)($4)
++  lwc1  $f4, (4 * 36 + 8 * 4)($4)
++  lwc1  $f5, (4 * 36 + 8 * 4 + 4)($4)
++  lwc1  $f6, (4 * 36 + 8 * 6)($4)
++  lwc1  $f7, (4 * 36 + 8 * 6 + 4)($4)
++  lwc1  $f8, (4 * 36 + 8 * 8)($4)
++  lwc1  $f9, (4 * 36 + 8 * 8 + 4)($4)
++  lwc1  $f10, (4 * 36 + 8 * 10)($4)
++  lwc1  $f11, (4 * 36 + 8 * 10 + 4)($4)
++  lwc1  $f12, (4 * 36 + 8 * 12)($4)
++  lwc1  $f13, (4 * 36 + 8 * 12 + 4)($4)
++  lwc1  $f14, (4 * 36 + 8 * 14)($4)
++  lwc1  $f15, (4 * 36 + 8 * 14 + 4)($4)
++  lwc1  $f16, (4 * 36 + 8 * 16)($4)
++  lwc1  $f17, (4 * 36 + 8 * 16 + 4)($4)
++  lwc1  $f18, (4 * 36 + 8 * 18)($4)
++  lwc1  $f19, (4 * 36 + 8 * 18 + 4)($4)
++  lwc1  $f20, (4 * 36 + 8 * 20)($4)
++  lwc1  $f21, (4 * 36 + 8 * 20 + 4)($4)
++  lwc1  $f22, (4 * 36 + 8 * 22)($4)
++  lwc1  $f23, (4 * 36 + 8 * 22 + 4)($4)
++  lwc1  $f24, (4 * 36 + 8 * 24)($4)
++  lwc1  $f25, (4 * 36 + 8 * 24 + 4)($4)
++  lwc1  $f26, (4 * 36 + 8 * 26)($4)
++  lwc1  $f27, (4 * 36 + 8 * 26 + 4)($4)
++  lwc1  $f28, (4 * 36 + 8 * 28)($4)
++  lwc1  $f29, (4 * 36 + 8 * 28 + 4)($4)
++  lwc1  $f30, (4 * 36 + 8 * 30)($4)
++  lwc1  $f31, (4 * 36 + 8 * 30 + 4)($4)
++#elif __mips_fpr != 64
+   ldc1  $f0, (4 * 36 + 8 * 0)($4)
+   ldc1  $f2, (4 * 36 + 8 * 2)($4)
+   ldc1  $f4, (4 * 36 + 8 * 4)($4)
+--- a/libunwind/src/UnwindRegistersSave.S
++++ b/libunwind/src/UnwindRegistersSave.S
+@@ -175,7 +175,7 @@
+   xorl  %eax, %eax    # return UNW_ESUCCESS
+   ret
+ 
+-#elif defined(__mips__) && defined(_ABIO32) && _MIPS_SIM == _ABIO32
++#elif defined(__mips__) && ((defined(_ABIO32) && _MIPS_SIM == _ABIO32) || defined(__mips_eabi))
+ 
+ #
+ # extern int __unw_getcontext(unw_context_t* thread_state)
+@@ -229,7 +229,40 @@
+   sw    $8,  (4 * 34)($4)
+ #endif
+ #ifdef __mips_hard_float
+-#if __mips_fpr != 64
++#ifdef __mips_single_float
++  swc1  $f0, (4 * 36 + 8 * 0)($4)
++  swc1  $f1, (4 * 36 + 8 * 0 + 4)($4)
++  swc1  $f2, (4 * 36 + 8 * 2)($4)
++  swc1  $f3, (4 * 36 + 8 * 2 + 4)($4)
++  swc1  $f4, (4 * 36 + 8 * 4)($4)
++  swc1  $f5, (4 * 36 + 8 * 4 + 4)($4)
++  swc1  $f6, (4 * 36 + 8 * 6)($4)
++  swc1  $f7, (4 * 36 + 8 * 6 + 4)($4)
++  swc1  $f8, (4 * 36 + 8 * 8)($4)
++  swc1  $f9, (4 * 36 + 8 * 8 + 4)($4)
++  swc1  $f10, (4 * 36 + 8 * 10)($4)
++  swc1  $f11, (4 * 36 + 8 * 10 + 4)($4)
++  swc1  $f12, (4 * 36 + 8 * 12)($4)
++  swc1  $f13, (4 * 36 + 8 * 12 + 4)($4)
++  swc1  $f14, (4 * 36 + 8 * 14)($4)
++  swc1  $f15, (4 * 36 + 8 * 14 + 4)($4)
++  swc1  $f16, (4 * 36 + 8 * 16)($4)
++  swc1  $f17, (4 * 36 + 8 * 16 + 4)($4)
++  swc1  $f18, (4 * 36 + 8 * 18)($4)
++  swc1  $f19, (4 * 36 + 8 * 18 + 4)($4)
++  swc1  $f20, (4 * 36 + 8 * 20)($4)
++  swc1  $f21, (4 * 36 + 8 * 20 + 4)($4)
++  swc1  $f22, (4 * 36 + 8 * 22)($4)
++  swc1  $f23, (4 * 36 + 8 * 22 + 4)($4)
++  swc1  $f24, (4 * 36 + 8 * 24)($4)
++  swc1  $f25, (4 * 36 + 8 * 24 + 4)($4)
++  swc1  $f26, (4 * 36 + 8 * 26)($4)
++  swc1  $f27, (4 * 36 + 8 * 26 + 4)($4)
++  swc1  $f28, (4 * 36 + 8 * 28)($4)
++  swc1  $f29, (4 * 36 + 8 * 28 + 4)($4)
++  swc1  $f30, (4 * 36 + 8 * 30)($4)
++  swc1  $f31, (4 * 36 + 8 * 30 + 4)($4)
++#elif __mips_fpr != 64
+   sdc1  $f0, (4 * 36 + 8 * 0)($4)
+   sdc1  $f2, (4 * 36 + 8 * 2)($4)
+   sdc1  $f4, (4 * 36 + 8 * 4)($4)
+--- a/libunwind/src/libunwind.cpp
++++ b/libunwind/src/libunwind.cpp
+@@ -61,7 +61,7 @@
+ # define REGISTER_KIND Registers_or1k
+ #elif defined(__hexagon__)
+ # define REGISTER_KIND Registers_hexagon
+-#elif defined(__mips__) && defined(_ABIO32) && _MIPS_SIM == _ABIO32
++#elif defined(__mips__) && ((defined(_ABIO32) && _MIPS_SIM == _ABIO32) || defined(__mips_eabi))
+ # define REGISTER_KIND Registers_mips_o32
+ #elif defined(__mips64)
+ # define REGISTER_KIND Registers_mips_newabi

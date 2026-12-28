@@ -23,6 +23,9 @@ SECTIONS
   .rodata.sceResident : { *(.rodata.sceResident) }
   .rodata.sceNid : { *(.rodata.sceNid) *(SORT_BY_NAME(.rodata.sceNid.*)) }
   .rodata : { *(.rodata .rodata.*) }
+  .gcc_except_table : { *(.gcc_except_table .gcc_except_table.*) }
+  .eh_frame_hdr : { __eh_frame_hdr_start = .; *(.eh_frame_hdr) __eh_frame_hdr_end = .; }
+  .eh_frame : { __eh_frame_start = .; KEEP(*(.eh_frame)) __eh_frame_end = .; }  /* The names are those that libunwind reads. */
   .data : {
     /* Here, and not in sections of their own: psp-prxgen forgets those. */
     __preinit_array_start = .; KEEP(*(.preinit_array)) __preinit_array_end = .;
@@ -34,5 +37,5 @@ SECTIONS
   .bss : { __bss_start = .; *(.sbss .sbss.*) *(.bss .bss.*) *(COMMON) . = ALIGN(4); }
   _end = .;
   end = .;
-  /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.pdr) *(.comment) *(.note.*) *(.eh_frame) }
+  /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.pdr) *(.comment) *(.note.*) }
 }

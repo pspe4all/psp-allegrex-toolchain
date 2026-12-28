@@ -74,8 +74,8 @@ clang --target=mipsallegrexel-sony-psp -G0 -O2 -mvfpu -ffreestanding -I psp-incl
 ## Licence
 
 The files of this repository are under the [BSD 2-Clause licence](LICENSE), so that what goes into your programs, such
-as `psp_vfpu.h`, stays free of conditions on your own code. `pspgum_vfpu.patch` changes a file of
-[pspsdk](https://github.com/pspdev/pspsdk) and follows
-[its licence](llvm-allegrex/pspsdk/LICENSE.pspsdk). GCC, binutils and LLVM keep theirs.
+as `psp_vfpu.h`, stays free of conditions on your own code. `pspgum_vfpu.patch` and `psp-prxgen.patch` change
+files of [pspsdk](https://github.com/pspdev/pspsdk) and follow [its licence](llvm-allegrex/pspsdk/LICENSE.pspsdk);
+`libunwind.patch` follows that of LLVM. GCC, binutils and LLVM keep theirs.
 
 PSP is a trademark of Sony Interactive Entertainment, which has nothing to do with this project.

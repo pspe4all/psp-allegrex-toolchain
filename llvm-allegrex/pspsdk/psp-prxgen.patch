@@ -1,0 +1,28 @@
+diff --git a/tools/elftypes.h b/tools/elftypes.h
+index 558054b..ef1f0fd 100644
+--- a/tools/elftypes.h
++++ b/tools/elftypes.h
+@@ -151,6 +151,7 @@ typedef u32 Elf32_Word;
+ #define R_MIPS_LITERAL  8
+ #define R_MIPS_GOT16    9
+ #define R_MIPS_PC16     10
++#define R_MIPS_PC32     248
+ #define R_MIPS_CALL16   11
+ #define R_MIPS_GPREL32  12
+ 
+diff --git a/tools/psp-prxgen.c b/tools/psp-prxgen.c
+index c20364f..ac52436 100644
+--- a/tools/psp-prxgen.c
++++ b/tools/psp-prxgen.c
+@@ -473,8 +473,9 @@ int remove_weak_relocs(struct ElfSection *pReloc, struct ElfSection *pSymbol, st
+ 				}
+ 			}
+ 
+-			/* Remove PC16 relocations (unsupported by PSP, and useless) */
+-			if(LH(pSymData[iSymbol].st_shndx) == 0 || ELF32_R_TYPE(LW(pInRel->r_info)) == R_MIPS_PC16 || ELF32_R_TYPE(LW(pInRel->r_info)) == R_MIPS_GPREL16)
++			/* Remove the relative relocations (unsupported by PSP, and useless) */
++			if(LH(pSymData[iSymbol].st_shndx) == 0 || ELF32_R_TYPE(LW(pInRel->r_info)) == R_MIPS_PC16 || ELF32_R_TYPE(LW(pInRel->r_info)) == R_MIPS_PC32 ||
++				ELF32_R_TYPE(LW(pInRel->r_info)) == R_MIPS_GPREL16)
+ 			{
+ 				if(g_verbose)
+ 				{

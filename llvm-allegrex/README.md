@@ -39,7 +39,10 @@ In inline assembly, `C` asks for a VFPU register, `Yc` for a column and `Yr` for
 - Scalars, vectors of 2, 3 and 4, matrices, rows and columns work, and so does the assembler.
 - Clang keeps values in `M400` to `M700` across calls, as [the convention](../docs/psp-vfpu-abi.md) allows.
 - The code is scheduled with the cycles of each instruction, some of them measured on a real PSP.
-- C++ exceptions: not tried, there is no libunwind nor libc++abi for the PSP yet.
+- C++ exceptions work in our emulator, in a PRX too, with the libunwind and libc++abi that `tests/exceptions.py` builds,
+  without threads. They are not part of the installed libraries yet, and we have not tried them on a real PSP.
+- In a program that uses `-mvfpu`, compile all the C++ that an exception goes through with it.
+- Compile that code with this LLVM, from `d426134b5c`: before, a PRX found no unwind tables.
 - Automatic vectorisation is off: it lost time. To try it: `-mllvm -mips-vfpu-vectorize`.
 - Clang's `matrix_type` does not become `vmmul`: call `vfpu_mul4`.
 
@@ -52,7 +55,7 @@ python llvm-allegrex/psplink.py file.c -o EBOOT.PBP -l pspgum -l pspgu --title "
 ```
 
 The first command gets the sources of pspdev (73 MB) and builds newlib 4.6, pthread-embedded and pspsdk, with
-`pspsdk/pspgum_vfpu.patch`. It needs WSL for newlib, with `make`, `python3` and a C compiler there, and a GCC for Windows
+`pspsdk/pspgum_vfpu.patch` and `pspsdk/psp-prxgen.patch`. It needs WSL for newlib, with `make`, `python3` and a C compiler there, and a GCC for Windows
 in the `PATH` for four tools of pspsdk. The name of the output chooses what `psplink.py` makes:
 
 | Output | |
@@ -99,4 +102,7 @@ The next one compiles the same programs for the PC and the PSP, and compares wha
 
 ```powershell
 python llvm-allegrex/tests/run.py --emu EMULATOR --random 20 --flags=-mvfpu
+python llvm-allegrex/tests/exceptions.py --emu EMULATOR
 ```
+
+The last one throws C++ exceptions, with vectors in the VFPU, at a fixed address and in a PRX.

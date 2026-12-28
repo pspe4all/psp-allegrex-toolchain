@@ -67,7 +67,7 @@ def main():
         start = ["--defsym=__base=0", "--emit-relocs", "--entry=module_start", psp / "sdk/lib/prxexports.o"]
         if not args.module:
             start.append(psp / "sdk/lib/crt0_prx.o")
-    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "-o", elf, *start, psp / "sdk/lib/crti.o", *objects, *paths,
+    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "--eh-frame-hdr", "-o", elf, *start, psp / "sdk/lib/crti.o", *objects, *paths,
           "--start-group", *["-l" + x for x in args.libraries + LIBRARIES], "-lcglue", "-lpthread", "-lpthreadglue", "-lc", "-lm",
           "-lclang_rt.builtins", "--end-group"])
     if not args.module:  # which may import nothing: this tool refuses that

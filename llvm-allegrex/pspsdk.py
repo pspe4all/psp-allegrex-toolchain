@@ -81,7 +81,7 @@ def host_tools(libs):
     tools = libs / "pspsdk/tools"
     for name, more in {"psp-fixup-imports": ["sha1.c"], "psp-prxgen": [], "mksfoex": [], "pack-pbp": []}.items():
         target = libs / "bin" / (name + ".exe")
-        if not target.exists():
+        if not target.exists() or target.stat().st_mtime < (tools / (name + ".c")).stat().st_mtime:  # One of our patches
             subprocess.run(["gcc", "-static", "-O1", "-w", "-include", "stdint.h", "-I", str(libs / "build-tools"), "-o", str(target),
                             *[str(tools / x) for x in [name + ".c", *more]]], check=True)
 

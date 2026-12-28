@@ -2,3 +2,4 @@
 pspsdk/*.sh text eol=lf
 pspsdk/*.patch text eol=lf
 pspsdk/*.txt text eol=lf
+tests/eh/*.patch text eol=lf
