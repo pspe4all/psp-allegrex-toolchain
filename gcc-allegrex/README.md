@@ -4,6 +4,7 @@
 |---|---|
 | `build.sh` | Builds binutils, GCC, libgcc and libsupc++, in a folder outside of the repository |
 | `newlib.sh` | Builds the C library, newlib, with this compiler |
+| [`instrument.sh`](instrument/README.md) | To measure a program, find its errors, and optimise it from a real run |
 | `tests/` | Test programs |
 
 ## Build
