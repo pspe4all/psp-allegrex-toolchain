@@ -3,7 +3,7 @@
 # The archives must be in $PSP_GCC/dl: see README.md.
 . "$(dirname "$0")/env.sh"; set -e
 # Our changes: the address of the fork, the official version, and the commit that our tests have checked.
-GCC_FORK="https://github.com/pspe4all/gcc.git 78d4ac73dd391005b895a6148cd9831e28e1208b e41f7413206bab2f7a053945bedc5b51ee1dfc79"
+GCC_FORK="https://github.com/pspe4all/gcc.git 78d4ac73dd391005b895a6148cd9831e28e1208b c4324f61f20f6a1849cdf1f6fc0c921803e41c0f"
 BINUTILS_FORK="https://github.com/pspe4all/binutils-gdb.git 815d9a14cbbb3b81843f7566222c87fb22e7255d 04cf1b67075106ade4c88ddefa2995d3c3cbb789"
 STEPS=${*:-sources binutils gcc libgcc libsupcxx}
 
@@ -34,9 +34,9 @@ sources () {
 binutils () {
   mkdir -p "$R/build/binutils"; cd "$R/build/binutils"
   [ -f Makefile ] || "$R/src/$BINUTILS/configure" --prefix="$P" --target=$T --disable-nls --disable-werror --disable-gdb \
-    --disable-sim --disable-gprofng --disable-gprof --disable-plugins --without-zstd --disable-initfini-array > conf.log 2>&1
-  nice make -j$JOBS all-binutils all-gas all-ld > make.log 2>&1
-  make install-binutils install-gas install-ld > install.log 2>&1
+    --disable-sim --disable-gprofng --disable-plugins --without-zstd --disable-initfini-array > conf.log 2>&1
+  nice make -j$JOBS all-binutils all-gas all-ld all-gprof > make.log 2>&1
+  make install-binutils install-gas install-ld install-gprof > install.log 2>&1
 }
 
 gcc () {

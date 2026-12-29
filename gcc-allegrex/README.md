@@ -59,6 +59,7 @@ To link a whole program you also need pspsdk and pthread-embedded, that these sc
 - Scalars, pairs, quads and 4x4 matrices work. Triplets and 3x3 matrices only through the functions of
   `psp_vfpu.h`, 2x2 matrices only through the functions `__builtin_vfpu_..._p`.
 - Automatic vectorisation: with `-O3 -ffast-math` only, because the VFPU changes very small numbers.
+- The code is scheduled with [the cycles measured on a real PSP](../llvm-allegrex/README.md#cycles).
 - C++ works, exceptions included. Only the part of libstdc++ that needs no system is built.
 - By default the assembler avoids known hardware faults: it replaces a vector `vdiv` by several `vdiv.s`, adds `vnop`
   after `sv.q ..., wb`, and refuses `lvl.q` and `lvr.q`, which damage the FPU.
@@ -88,7 +89,8 @@ bash gcc-allegrex/tests/mix.sh 1 20
 ```
 
 The C library has its own pair. PSPSDK is the folder with the `include` and `lib` of pspsdk and pthread-embedded, already
-built, and `psp-fixup-imports` must be in the `PATH`, or named by `FIXUP`:
+built, and `psp-fixup-imports` must be in the `PATH`, or named by `FIXUP`. The pspsdk that
+`llvm-allegrex/pspsdk.py` builds is for Clang only: GCC has its own `__dso_handle`, and the link fails.
 
 ```sh
 bash gcc-allegrex/tests/libc.sh $PSP_GCC/newlib/psp PSPSDK try -O2

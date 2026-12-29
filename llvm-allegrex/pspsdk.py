@@ -190,6 +190,9 @@ def main():
             target = out / "builtins" / (name + ".o")
             jobs[target] = [tools / "clang.exe", *FLAGS, "-c", args.root / "src/compiler-rt/lib/builtins" / (name + ".c"), "-o", target]
             archives.setdefault("libclang_rt.builtins.a", []).append(target)
+        target = out / "builtins/emutls.o"  # ours: that of LLVM needs what our threads do not have
+        jobs[target] = [tools / "clang.exe", *FLAGS, "-I", sdk / "include", *system, "-c", HERE / "pspsdk/emutls.c", "-o", target]
+        archives["libclang_rt.builtins.a"].append(target)
         target = out / "startup/crti.o"
         jobs[target] = [tools / "clang.exe", *FLAGS, "-c", HERE / "pspsdk/crti.c", "-o", target]
         archives.setdefault(None, []).append(target)

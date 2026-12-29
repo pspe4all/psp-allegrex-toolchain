@@ -36,7 +36,7 @@ J=${TEST_JOBS:-$JOBS}
 -O0 -mvfpu
 -O1 -mvfpu
 -O2 -mvfpu
--O3 -mvfpu -ffast-math
+-O3 -mvfpu -ffast-math -fsigned-zeros
 -Os -mvfpu
 -O2 -mvfpu -mvfpu-scalar
 -O3 -mvfpu -mvfpu-scalar -funroll-loops

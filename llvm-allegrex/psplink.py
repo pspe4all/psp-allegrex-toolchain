@@ -6,11 +6,14 @@
     -o program.prx  the same, that the PSP can load anywhere
     -o EBOOT.PBP    what the PSP shows in its menu, with a PRX inside: put it in ms0:/PSP/GAME/name/
     --module        with a .prx: no main, but its own module_start, as in a module of the kernel; it imports nothing
+    --profile       the program measures the time that each of its functions takes: profile.py shows what it writes in
+                    profile.out. Put profile_count.prx, made beside a .prx or an .pbp, in the same folder of the PSP
     --title text    the name in the menu; --icon file.png is its picture, of 144 by 80
 """
 import argparse
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -35,6 +38,7 @@ def main():
     parser.add_argument("-l", dest="libraries", action="append", default=[])
     parser.add_argument("--title")
     parser.add_argument("--module", action="store_true")
+    parser.add_argument("--profile", action="store_true")
     parser.add_argument("--icon", type=pathlib.Path)
     parser.add_argument("--root", type=pathlib.Path, default=os.environ.get("PSP_LLVM"), required="PSP_LLVM" not in os.environ)
     args, options = parser.parse_known_args()
@@ -43,10 +47,19 @@ def main():
         parser.error("the output is an .elf, a .prx or a .pbp")
     if args.module and kind != ".prx":
         parser.error("a module is a .prx")
+    if args.module and args.profile:
+        parser.error("only a program can be measured")
     tools, psp, host = args.root / "build/bin", args.root / "libs/install/psp", args.root / "libs/bin"
     folder = args.output.parent / (args.output.stem + ".objects")
     folder.mkdir(parents=True, exist_ok=True)
-    objects = []
+    objects, wraps = [], []
+    if args.profile:
+        options.append("-finstrument-functions-after-inlining")
+        args.sources.append(HERE / "pspsdk/profile.c")
+        wraps = ["--wrap=sceKernelExitGame"]
+        if kind != ".elf":
+            call([sys.executable, __file__, HERE / "pspsdk/profile_count.c", "-o", folder / "profile_count.prx", "--module", "--root", args.root])
+            shutil.copy(folder / "profile_count.prx", args.output.parent)
     for s in args.sources:
         if s.suffix == ".o":  # already compiled, by GCC perhaps
             objects.append(s)
@@ -67,7 +80,7 @@ def main():
         start = ["--defsym=__base=0", "--emit-relocs", "--entry=module_start", psp / "sdk/lib/prxexports.o"]
         if not args.module:
             start.append(psp / "sdk/lib/crt0_prx.o")
-    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "--eh-frame-hdr", "-o", elf, *start, psp / "sdk/lib/crti.o", *objects, *paths,
+    call([tools / "ld.lld.exe", "-T", HERE / "pspsdk/psp.ld", "--eh-frame-hdr", *wraps, "-o", elf, *start, psp / "sdk/lib/crti.o", *objects, *paths,
           "--start-group", *["-l" + x for x in args.libraries + LIBRARIES], "-lcglue", "-lpthread", "-lpthreadglue", "-lc", "-lm",
           "-lclang_rt.builtins", "--end-group"])
     if not args.module:  # which may import nothing: this tool refuses that

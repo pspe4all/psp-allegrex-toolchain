@@ -17,9 +17,9 @@ The same work on the LLVM 24 in development is in
 GCC and binutils build on the work of [pspdev](https://github.com/pspdev), by David Guillen Fandos, Marcus R. Brown,
 Francisco Javier Trujillo Mata and others.
 
-> **Status, December 2026: tested in our emulator, hardly at all on a real PSP.** One program made by Clang,
-> [`cycles.c`](llvm-allegrex/pspsdk/cycles.c), has run to its end on a console. An error that the emulator and
-> the compilers share would not show elsewhere. If you try them on a console, please tell us.
+> **Status, December 2026: tested in our emulator, hardly at all on a real PSP.** Three programs made by Clang have run
+> to their end on a console: they [measured the cycles of the instructions](llvm-allegrex/README.md#cycles). An error
+> that the emulator and the compilers share would not show elsewhere. If you try them on a console, please tell us.
 
 ## An example
 

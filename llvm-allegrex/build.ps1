@@ -7,7 +7,7 @@
 param(
     [string]   $Root = $env:PSP_LLVM,
     [int]      $Jobs = 6,
-    [string[]] $Targets = @('clang', 'lld', 'llc', 'llvm-mc', 'llvm-objdump', 'llvm-readobj', 'llvm-ar', 'llvm-objcopy'),
+    [string[]] $Targets = @('clang', 'lld', 'llc', 'llvm-mc', 'llvm-objdump', 'llvm-readobj', 'llvm-ar', 'llvm-nm', 'llvm-objcopy'),
     [switch]   $Configure
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +21,10 @@ if (-not $env:VSCMD_VER) {
         if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] }
     }
 }
+
+# ninja finds the files that cl includes in its messages, in the encoding that CMake saw. In another one, a change
+# of a header or of a .td compiles nothing: "ninja -t deps" then shows "#deps 0".
+chcp ([cultureinfo]::CurrentCulture.TextInfo.OEMCodePage) | Out-Null
 
 $build = "$Root\build"
 if ($Configure -or -not (Test-Path "$build\build.ninja")) {
