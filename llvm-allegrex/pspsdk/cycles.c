@@ -45,23 +45,20 @@ int main(int argc, char ** argv)
     else
     {
         FILE * file = fopen(beside(program, "cycles.txt"), "w");
-        if (file) fprintf(file, "version 2, Count at %.1f MHz (asked %.1f), firmware %08x, empty %u\n"
-                                "name x1 x2 x8 x16 each sony\n",
+        if (file) fprintf(file, "version 3, Count at %.1f MHz (asked %.1f), firmware %08x, empty %u\n"
+                                "name x1 x2 x8 x16 each\n",
                           results.clock / 10000.0, scePowerGetCpuClockFrequencyFloat(), sceKernelDevkitVersion(), results.empty);
-        pspDebugScreenPrintf("Count at %.1f MHz. Cycles: one, each of many, Sony      (X to leave)\n", results.clock / 10000.0);
+        pspDebugScreenPrintf("Count at %.1f MHz. Cycles: one, each of many      (X to leave)\n", results.clock / 10000.0);
         int const rows = 32;
         for (int i = 0; i < results.count; ++i)
         {
             int const * c = results.tests[i].cycles;
-            int sony = results.tests[i].sony;
             float each = (c[3] - c[2]) / 8.0f;
-            if (file) fprintf(file, "%s %d %d %d %d %.2f %d\n", results.tests[i].name, c[0], c[1], c[2], c[3], each, sony);
+            if (file) fprintf(file, "%s %d %d %d %d %.2f\n", results.tests[i].name, c[0], c[1], c[2], c[3], each);
             if (i >= 2 * rows) continue; // Only in the file
             pspDebugScreenSetXY(i / rows * 34, 1 + i % rows);
-            pspDebugScreenSetTextColor(sony && (each - sony > 0.3f || sony - each > 0.3f) ? 0xff4060ff : 0xffffffff);
-            pspDebugScreenPrintf("%-13s%4d%7.2f%4d", results.tests[i].name, c[0], each, sony);
+            pspDebugScreenPrintf("%-13s%4d%7.2f", results.tests[i].name, c[0], each);
         }
-        pspDebugScreenSetTextColor(0xffffffff);
         pspDebugScreenSetXY(0, 33);
         pspDebugScreenPrintf(file ? "All is in cycles.txt" : "cycles.txt could not be written");
         if (file) fclose(file);

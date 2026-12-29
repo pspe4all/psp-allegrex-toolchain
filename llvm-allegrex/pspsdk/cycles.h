@@ -8,6 +8,5 @@ struct Cycles
     {
         char name[16];
         int cycles[4]; // of the sequence written 1, 2, 8 and 16 times
-        int sony;      // for each one, 0 when the manuals do not say
     } tests[96];
 };

@@ -12,85 +12,85 @@ PSP_MODULE_INFO("cycles_count", 0x1000, 1, 0);
 #define F ".irp r, 4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"
 #define V ".irp r, 400,410,420,430,500,510,520,530,600,610,620,630,700,710,720,730"
 #define TESTS \
-    T(nop,          F, "nop", 1) \
-    T(addu,         F, "addu $t1, $t2, $t2", 1) \
-    T(addu_chain,   F, "addu $t1, $t1, $t2", 1) \
-    T(lw,           F, "lw $t1, 0($a3)", 1) \
-    T(lw_chain,     F, "lw $a3, 0($a3)", 0) \
-    T(lw_addu,      F, "lw $t1, 0($a3); addu $t2, $t1, $t1", 0) \
-    T(sw,           F, "sw $t2, 64($a3)", 1) \
-    T(mult_mflo,    F, "mult $t2, $t2; mflo $t1", 0) \
-    T(madd,         F, "madd $t2, $t2", 0) \
-    T(div_mflo,     F, "div $zero, $t2, $t2; mflo $t1", 0) \
-    T(add_s,        F, "add.s $f\\r, $f2, $f3", 1) \
-    T(add_s_same,   F, "add.s $f1, $f2, $f3", 0) \
-    T(add_s_chain,  F, "add.s $f1, $f1, $f3", 0) \
-    T(mul_s,        F, "mul.s $f\\r, $f2, $f3", 1) \
-    T(mul_s_chain,  F, "mul.s $f1, $f1, $f3", 0) \
-    T(mov_s_chain,  F, "mov.s $f1, $f1", 0) \
-    T(cvt_s_w,      F, "cvt.s.w $f\\r, $f2", 1) \
-    T(trunc_w_s,    F, "trunc.w.s $f\\r, $f2", 1) \
-    T(c_lt_s,       F, "c.lt.s $f2, $f3", 1) \
-    T(div_s,        F, "div.s $f\\r, $f2, $f3", 13) \
-    T(div_s_by_3,   F, "div.s $f\\r, $f2, $f20", 13) \
-    T(div_s_nop,    F, "div.s $f\\r, $f2, $f20; nop", 0) \
-    T(div_s_chain,  F, "div.s $f1, $f1, $f20", 0) \
-    T(sqrt_s,       F, "sqrt.s $f\\r, $f2", 25) \
-    T(sqrt_s_of_3,  F, "sqrt.s $f\\r, $f20", 25) \
-    T(sqrt_s_chain, F, "sqrt.s $f1, $f1", 0) \
-    T(mtc1,         F, "mtc1 $t3, $f\\r", 1) \
-    T(mtc1_add_s,   F, "mtc1 $t3, $f1; add.s $f\\r, $f1, $f3", 0) \
-    T(lwc1_add_s,   F, "lwc1 $f1, 16($a3); add.s $f\\r, $f1, $f3", 0) \
-    T(mfc1,         F, "mfc1 $t1, $f2", 1) \
-    T(add_s_mfc1,   F, "add.s $f1, $f2, $f3; mfc1 $t1, $f1", 0) \
-    T(lv_q,         V, "lv.q C\\r, 16($a3)", 1) \
-    T(lv_s,         V, "lv.s S\\r, 16($a3)", 1) \
-    T(lv_q_vadd,    V, "lv.q C000, 16($a3); vadd.q C\\r, C000, C100", 0) \
-    T(sv_q,         F, "sv.q C000, 64($a3)", 7) \
-    T(sv_s,         F, "sv.s S000, 64($a3)", 7) \
-    T(mfv,          F, "mfv $t1, S000", 6) \
-    T(mtv,          V, "mtv $t3, S\\r", 1) \
-    T(mtv_vadd,     V, "mtv $t3, S000; vadd.s S\\r, S000, S100", 0) \
-    T(vadd,         V, "vadd.q C\\r, C100, C200", 1) \
-    T(vadd_chain,   F, "vadd.q C000, C000, C100", 5) \
-    T(vmul_chain,   F, "vmul.q C000, C000, C100", 5) \
-    T(vscl_chain,   F, "vscl.q C000, C000, S100", 5) \
-    T(vdot,         V, "vdot.q S\\r, C100, C200", 1) \
-    T(vdot_chain,   F, "vdot.q S000, C000, C100", 7) \
-    T(vmov_chain,   F, "vmov.q C000, C000", 3) \
-    T(vabs_chain,   F, "vabs.q C000, C000", 3) \
-    T(vneg_chain,   F, "vneg.q C000, C000", 3) \
-    T(vsat0_chain,  F, "vsat0.q C000, C000", 3) \
-    T(vmin,         V, "vmin.q C\\r, C100, C200", 1) \
-    T(vmin_chain,   F, "vmin.q C000, C000, C100", 3) \
-    T(vmax_chain,   F, "vmax.q C000, C000, C100", 3) \
-    T(vmin_vmov,    F, "vmin.q C000, C010, C100; vmov.q C010, C000", 6) \
-    T(vmov_vadd,    F, "vmov.q C000, C010; vadd.q C010, C000, C100", 8) \
-    T(vsge_chain,   F, "vsge.q C000, C000, C100", 3) \
-    T(vslt_chain,   F, "vslt.q C000, C000, C100", 3) \
-    T(vscmp_chain,  F, "vscmp.q C000, C000, C100", 3) \
-    T(vsgn_chain,   F, "vsgn.q C000, C000", 3) \
-    T(vocp_chain,   F, "vocp.q C000, C000", 5) \
-    T(vfim_vadd,    V, "vfim.s S000, 1; vadd.s S\\r, S000, S100", 0) \
-    T(vone_vadd,    V, "vone.s S000; vadd.s S\\r, S000, S100", 0) \
-    T(vcrsp,        V, "vcrsp.t C\\r, C100, C200", 3) \
-    T(vcrsp_chain,  F, "vcrsp.t C010, C000, C100; vcrsp.t C000, C010, C100", 18) \
-    T(vtfm4,        V, "vtfm4.q C\\r, M100, C200", 4) \
-    T(vtfm4_chain,  F, "vtfm4.q C010, M100, C000; vtfm4.q C000, M100, C010", 20) \
-    T(vtfm3_chain,  F, "vtfm3.t C010, M100, C000; vtfm3.t C000, M100, C010", 18) \
-    T(vmmul3,       F, "vmmul.t M400, M100, M200", 9) \
-    T(vmmul4,       F, "vmmul.q M400, M100, M200", 16) \
-    T(vmscl,        F, "vmscl.q M400, M100, S200", 4) \
-    T(vmmov,        F, "vmmov.q M400, M100", 4) \
-    T(vrot,         V, "vrot.q C\\r, S100, [c,s,0,0]", 2) \
-    T(vdiv_s,       V, "vdiv.s S\\r, S100, S200", 14) \
-    T(vdiv_s_chain, F, "vdiv.s S000, S000, S200", 17) \
-    T(vdiv_q,       V, "vdiv.q C\\r, C100, C200", 56) \
-    T(vrcp_q,       V, "vrcp.q C\\r, C100", 4) \
-    T(vrcp_chain,   F, "vrcp.s S000, S000", 7) \
-    T(vsqrt_chain,  F, "vsqrt.s S000, S000", 7) \
-    T(vsin_chain,   F, "vsin.s S000, S000", 7) \
-    T(vnop,         F, "vnop", 1)
+    T(nop,          F, "nop") \
+    T(addu,         F, "addu $t1, $t2, $t2") \
+    T(addu_chain,   F, "addu $t1, $t1, $t2") \
+    T(lw,           F, "lw $t1, 0($a3)") \
+    T(lw_chain,     F, "lw $a3, 0($a3)") \
+    T(lw_addu,      F, "lw $t1, 0($a3); addu $t2, $t1, $t1") \
+    T(sw,           F, "sw $t2, 64($a3)") \
+    T(mult_mflo,    F, "mult $t2, $t2; mflo $t1") \
+    T(madd,         F, "madd $t2, $t2") \
+    T(div_mflo,     F, "div $zero, $t2, $t2; mflo $t1") \
+    T(add_s,        F, "add.s $f\\r, $f2, $f3") \
+    T(add_s_same,   F, "add.s $f1, $f2, $f3") \
+    T(add_s_chain,  F, "add.s $f1, $f1, $f3") \
+    T(mul_s,        F, "mul.s $f\\r, $f2, $f3") \
+    T(mul_s_chain,  F, "mul.s $f1, $f1, $f3") \
+    T(mov_s_chain,  F, "mov.s $f1, $f1") \
+    T(cvt_s_w,      F, "cvt.s.w $f\\r, $f2") \
+    T(trunc_w_s,    F, "trunc.w.s $f\\r, $f2") \
+    T(c_lt_s,       F, "c.lt.s $f2, $f3") \
+    T(div_s,        F, "div.s $f\\r, $f2, $f3") \
+    T(div_s_by_3,   F, "div.s $f\\r, $f2, $f20") \
+    T(div_s_nop,    F, "div.s $f\\r, $f2, $f20; nop") \
+    T(div_s_chain,  F, "div.s $f1, $f1, $f20") \
+    T(sqrt_s,       F, "sqrt.s $f\\r, $f2") \
+    T(sqrt_s_of_3,  F, "sqrt.s $f\\r, $f20") \
+    T(sqrt_s_chain, F, "sqrt.s $f1, $f1") \
+    T(mtc1,         F, "mtc1 $t3, $f\\r") \
+    T(mtc1_add_s,   F, "mtc1 $t3, $f1; add.s $f\\r, $f1, $f3") \
+    T(lwc1_add_s,   F, "lwc1 $f1, 16($a3); add.s $f\\r, $f1, $f3") \
+    T(mfc1,         F, "mfc1 $t1, $f2") \
+    T(add_s_mfc1,   F, "add.s $f1, $f2, $f3; mfc1 $t1, $f1") \
+    T(lv_q,         V, "lv.q C\\r, 16($a3)") \
+    T(lv_s,         V, "lv.s S\\r, 16($a3)") \
+    T(lv_q_vadd,    V, "lv.q C000, 16($a3); vadd.q C\\r, C000, C100") \
+    T(sv_q,         F, "sv.q C000, 64($a3)") \
+    T(sv_s,         F, "sv.s S000, 64($a3)") \
+    T(mfv,          F, "mfv $t1, S000") \
+    T(mtv,          V, "mtv $t3, S\\r") \
+    T(mtv_vadd,     V, "mtv $t3, S000; vadd.s S\\r, S000, S100") \
+    T(vadd,         V, "vadd.q C\\r, C100, C200") \
+    T(vadd_chain,   F, "vadd.q C000, C000, C100") \
+    T(vmul_chain,   F, "vmul.q C000, C000, C100") \
+    T(vscl_chain,   F, "vscl.q C000, C000, S100") \
+    T(vdot,         V, "vdot.q S\\r, C100, C200") \
+    T(vdot_chain,   F, "vdot.q S000, C000, C100") \
+    T(vmov_chain,   F, "vmov.q C000, C000") \
+    T(vabs_chain,   F, "vabs.q C000, C000") \
+    T(vneg_chain,   F, "vneg.q C000, C000") \
+    T(vsat0_chain,  F, "vsat0.q C000, C000") \
+    T(vmin,         V, "vmin.q C\\r, C100, C200") \
+    T(vmin_chain,   F, "vmin.q C000, C000, C100") \
+    T(vmax_chain,   F, "vmax.q C000, C000, C100") \
+    T(vmin_vmov,    F, "vmin.q C000, C010, C100; vmov.q C010, C000") \
+    T(vmov_vadd,    F, "vmov.q C000, C010; vadd.q C010, C000, C100") \
+    T(vsge_chain,   F, "vsge.q C000, C000, C100") \
+    T(vslt_chain,   F, "vslt.q C000, C000, C100") \
+    T(vscmp_chain,  F, "vscmp.q C000, C000, C100") \
+    T(vsgn_chain,   F, "vsgn.q C000, C000") \
+    T(vocp_chain,   F, "vocp.q C000, C000") \
+    T(vfim_vadd,    V, "vfim.s S000, 1; vadd.s S\\r, S000, S100") \
+    T(vone_vadd,    V, "vone.s S000; vadd.s S\\r, S000, S100") \
+    T(vcrsp,        V, "vcrsp.t C\\r, C100, C200") \
+    T(vcrsp_chain,  F, "vcrsp.t C010, C000, C100; vcrsp.t C000, C010, C100") \
+    T(vtfm4,        V, "vtfm4.q C\\r, M100, C200") \
+    T(vtfm4_chain,  F, "vtfm4.q C010, M100, C000; vtfm4.q C000, M100, C010") \
+    T(vtfm3_chain,  F, "vtfm3.t C010, M100, C000; vtfm3.t C000, M100, C010") \
+    T(vmmul3,       F, "vmmul.t M400, M100, M200") \
+    T(vmmul4,       F, "vmmul.q M400, M100, M200") \
+    T(vmscl,        F, "vmscl.q M400, M100, S200") \
+    T(vmmov,        F, "vmmov.q M400, M100") \
+    T(vrot,         V, "vrot.q C\\r, S100, [c,s,0,0]") \
+    T(vdiv_s,       V, "vdiv.s S\\r, S100, S200") \
+    T(vdiv_s_chain, F, "vdiv.s S000, S000, S200") \
+    T(vdiv_q,       V, "vdiv.q C\\r, C100, C200") \
+    T(vrcp_q,       V, "vrcp.q C\\r, C100") \
+    T(vrcp_chain,   F, "vrcp.s S000, S000") \
+    T(vsqrt_chain,  F, "vsqrt.s S000, S000") \
+    T(vsin_chain,   F, "vsin.s S000, S000") \
+    T(vnop,         F, "vnop")
 
 static unsigned int numbers[32] __attribute__((aligned(64)));
 
@@ -107,12 +107,12 @@ static unsigned int numbers[32] __attribute__((aligned(64)));
         : "a3", "t1", "t2", "t3", "hi", "lo", "memory"); return after - before; }
 
 RUN(empty, 0, F, "")
-#define T(name, list, text, sony) RUN(name##_1, 1, list, text) RUN(name##_2, 2, list, text) RUN(name##_8, 8, list, text) RUN(name##_16, 16, list, text)
+#define T(name, list, text) RUN(name##_1, 1, list, text) RUN(name##_2, 2, list, text) RUN(name##_8, 8, list, text) RUN(name##_16, 16, list, text)
 TESTS
 #undef T
 
-static struct { char const * name; unsigned int (* run[4])(void); int sony; } const tests[] = {
-#define T(name, list, text, sony) { #name, { name##_1, name##_2, name##_8, name##_16 }, sony },
+static struct { char const * name; unsigned int (* run[4])(void); } const tests[] = {
+#define T(name, list, text) { #name, { name##_1, name##_2, name##_8, name##_16 } },
     TESTS
 #undef T
 };
@@ -155,7 +155,6 @@ static void measure_all(struct Cycles * out)
         char const * name = tests[i].name;
         for (int j = 0; j < 15 && (out->tests[i].name[j] = name[j]); ++j) {}
         for (int j = 0; j < 4; ++j) out->tests[i].cycles[j] = measure(tests[i].run[j]) - out->empty;
-        out->tests[i].sony = tests[i].sony;
     }
 }
 

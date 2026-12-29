@@ -1,8 +1,9 @@
 """Cycles of each function of a listing (psp-objdump -d -M gpr-names=32), without the misses of the caches.
 
-One instruction per cycle, in order. The figures and the rules come from the manuals, then from cyclemap.py on a PSP, whose sequences
-they give almost all to the cycle. In the VFPU: a long instruction is a series of parts, and the last number of its result comes first;
-nothing is written before what precedes; three parts wait before it at most; sv and mfv hold the processor.
+One instruction per cycle, in order. The figures and the rules are fitted to what cyclemap.py measured on a PSP: they give almost
+all of its sequences to the cycle. A few figures were not measured (svl.q, svr.q, the branch after vcmp), or are those of a close
+relative. In the VFPU: a long instruction is a series of parts, and the last number of its result comes first; nothing is written
+before what precedes; three parts wait before it at most; sv and mfv hold the processor.
 Not explained: one cycle more for sv just after lv, and for sv.q of what vadd.q gives when another sv.q precedes.
 With branches, the longest path without a loop.  cycles.py DIS... """
 import re,sys
