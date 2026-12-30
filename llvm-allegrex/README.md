@@ -42,6 +42,8 @@ In inline assembly, `C` asks for a VFPU register, `Yc` for a column and `Yr` for
 - Scalars, vectors of 2, 3 and 4, matrices, rows and columns work, and so does the assembler.
 - Clang keeps values in `M400` to `M700` across calls, as [the convention](../docs/psp-vfpu-abi.md) allows.
 - The code is scheduled with the cycles of the instructions, measured on a real PSP except for those listed [below](#cycles).
+- The pointers of a loop advance while a result of the FPU or the VFPU is awaited. `-funroll-loops` often fills the waits much
+  better, for more code: it is off by default.
 - An `if` or a loop on one bit of what `__builtin_vfpu_vcmp_q` gives (16: any number, 32: all of them) becomes `vcmp.q`, then
   `bvt` or `bvf`, without an integer register. With two bits, or a result used elsewhere, `mfvc` stays.
 - `__thread` works, through a call to `__emutls_get_address`. Ours (`pspsdk/emutls.c`) also tells apart the threads made by
