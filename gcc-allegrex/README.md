@@ -4,6 +4,7 @@
 |---|---|
 | `build.sh` | Builds binutils, GCC, libgcc and libsupc++, in a folder outside of the repository |
 | `newlib.sh` | Builds the C library, newlib, with this compiler |
+| `threads.sh` | For programs with several threads: `__thread` variables and C++ exceptions. Run it after each build of GCC |
 | [`instrument.sh`](instrument/README.md) | To measure a program, find its errors, and optimise it from a real run |
 | `tests/` | Test programs |
 
@@ -44,6 +45,22 @@ psp-gcc -march=allegrex -mabi=eabi -msingle-float -G0 -O2 -isystem $PSP_GCC/newl
 
 To link a whole program you also need pspsdk and pthread-embedded, that these scripts do not build:
 [`tests/libc.sh`](tests/libc.sh) shows the commands.
+
+### Several threads
+
+`build.sh` makes the libraries of GCC before those of the PSP, so without threads: `__thread` variables are shared by all the
+threads, and two threads cannot safely throw C++ exceptions together. Once you have a C library and pspsdk, run:
+
+```sh
+bash gcc-allegrex/threads.sh NEWLIB PSPSDK
+```
+
+NEWLIB and PSPSDK are folders with `include` and `lib`. The script changes `libgcc.a` and `libsupc++.a` in
+`$PSP_GCC/install`; it needs `$PSP_GCC/src` and `$PSP_GCC/build` too, so keep them. Run it again after each build of GCC.
+
+- After it, a program that uses `__thread` or C++ exceptions needs pspsdk and a C library.
+- Only the thread that calls `exit` has the destructors of its `thread_local` objects run.
+- Checked in our emulator only, not on a PSP yet.
 
 ## Options
 
@@ -96,4 +113,11 @@ built, and `psp-fixup-imports` must be in the `PATH`, or named by `FIXUP`. The p
 ```sh
 bash gcc-allegrex/tests/libc.sh $PSP_GCC/newlib/psp PSPSDK try -O2
 python3 gcc-allegrex/tests/libc.py EMULATOR $PSP_GCC/out-libc/libc.want $PSP_GCC/out-libc/try.elf
+```
+
+Several threads, after `threads.sh`, with the same libraries. `PTHREAD` is the folder of the headers of pthread-embedded, if they
+are not among those of NEWLIB:
+
+```sh
+bash gcc-allegrex/tests/threads.sh NEWLIB PSPSDK EMULATOR
 ```
