@@ -43,11 +43,14 @@ In inline assembly, `C` asks for a VFPU register, `Yc` for a column and `Yr` for
 - Clang keeps values in `M400` to `M700` across calls, as [the convention](../docs/psp-vfpu-abi.md) allows.
 - The code is scheduled with the cycles of the instructions, measured on a real PSP except for those listed [below](#cycles).
 - Once the registers are chosen, the order still respects them: one instruction in each cycle, and the results of the VFPU in
-  order. But `vcmp` and `bvt` always stay side by side, and the processor waits for 7 cycles between them.
+  order. `vcmp` and `bvt` always stay side by side, and the processor waits for 7 cycles between them: separating them was tried
+  and gained nothing, as what is compared is nearly always the last result.
 - The pointers of a loop advance while a result of the FPU or the VFPU is awaited. `-funroll-loops` often fills the waits much
   better, for more code: it is off by default.
 - An `if` or a loop on one bit of what `__builtin_vfpu_vcmp_q` gives (16: any number, 32: all of them) becomes `vcmp.q`, then
-  `bvt` or `bvf`, without an integer register. With two bits, or a result used elsewhere, `mfvc` stays.
+  `bvt` or `bvf`, without an integer register. When that bit chooses between two vectors, `vcmovt` does it without a branch,
+  unless one of them needs a division or a square root, which a branch can skip. With two bits, or a result used elsewhere,
+  `mfvc` stays.
 - `__thread` works, through a call to `__emutls_get_address`. Ours (`pspsdk/emutls.c`) also tells apart the threads made by
   `sceKernelCreateThread`, which `pthread_getspecific` does not. A thread that ends and starts again may find its old values.
 - C++ exceptions work in our emulator, in a PRX too, with the libunwind and libc++abi that `tests/exceptions.py` builds,

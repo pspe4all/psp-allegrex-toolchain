@@ -1,4 +1,5 @@
-// Branches on one result of vcmp: that of a number, any of them, or all of them; true and false, forward, and at the end of a loop
+// Branches on one result of vcmp: that of a number, any of them, or all of them; true and false, forward, and at the end of a loop.
+// Choices between two values on the same results.
 #include "vfpu.h"
 
 #ifdef __vfpu_enabled__
@@ -35,6 +36,22 @@ NOINLINE void no(u32 v)  { hash = mix(hash, v + 1000); }
     CONDITIONS(X, q, 4, v4, 0) CONDITIONS(X, q, 4, v4, 3) CONDITIONS(X, q, 4, v4, 4) CONDITIONS(X, q, 4, v4, 5)
 PLACES(JUMP)
 
+// One result chooses between two values, whose size may be another; also when they are what is compared
+#define CHOOSE(c, s, n, T, bit) \
+    NOINLINE v4 pick4_##s##_##c##_##bit(T a, T b, v4 t, v4 f)          { return COMPARE(c, s, n, a, b) & 1 << bit ? t : f; } \
+    NOINLINE v2 pick2_##s##_##c##_##bit(T a, T b, v2 t, v2 f)          { return COMPARE(c, s, n, a, b) >> bit & 1 ? f : t; } \
+    NOINLINE float pick1_##s##_##c##_##bit(T a, T b, float t, float f) { return COMPARE(c, s, n, a, b) & 1 << bit ? t : f; } \
+    NOINLINE T same_##s##_##c##_##bit(T a, T b)                        { return COMPARE(c, s, n, a, b) & 1 << bit ? b : a; } \
+    NOINLINE v4 divide_##s##_##c##_##bit(T a, T b, v4 t, v4 f)         { v4 const d = t / f; return COMPARE(c, s, n, a, b) & 1 << bit ? d : f; }
+#define PICK(c, s, n, T, bit) \
+    { v4 const r4 = pick4_##s##_##c##_##bit(a.s, b.s, t, f), d = divide_##s##_##c##_##bit(a.s, b.s, t, f); FOR(k, 4) hash = mix(mix(hash, (u32)r4[k]), (u32)d[k]); \
+      v2 const r2 = pick2_##s##_##c##_##bit(a.s, b.s, t2, f2); FOR(k, 2) hash = mix(hash, (u32)r2[k]); \
+      hash = mix(hash, (u32)pick1_##s##_##c##_##bit(a.s, b.s, t[1], f[1])); \
+      Any m; m.s = same_##s##_##c##_##bit(a.s, b.s); FOR(k, n) hash = mix(hash, bits(m.f[k])); }
+#define CHOICES(X) X(2, p, 2, v2, 0) X(3, p, 2, v2, 4) X(1, p, 2, v2, 5) X(9, t, 3, v4, 2) X(7, t, 3, v4, 4) X(2, t, 3, v4, 5) \
+    X(1, q, 4, v4, 0) X(2, q, 4, v4, 3) X(6, q, 4, v4, 4) X(3, q, 4, v4, 5)
+CHOICES(CHOOSE)
+
 // The first vector with a number less than its neighbour, and how many before one is wholly less; the result used twice; two results
 NOINLINE s32 find_any(v4 const * p, v4 b, s32 n) { FOR(i, n) if (COMPARE(2, q, 4, p[i], b) & 16) return i; return -1; }
 NOINLINE s32 find_all(v4 const * p, v4 b, s32 n) { s32 i = 0; while (i < n && !(COMPARE(2, q, 4, p[i], b) & 32)) ++i; return i; }
@@ -60,5 +77,10 @@ void test(void)
         hash = mix(hash, find_any(many, low, 16));
         hash = mix(hash, find_all(many, limit, 16));
         put("branches", hash);
+        v4 const t = { 12, 24, 36, 48 }, f = { 1, 2, 3, 4 };
+        v2 const t2 = { 5, 6 }, f2 = { 7, 8 };
+        hash = 0;
+        CHOICES(PICK)
+        put("choices", hash);
     }
 }
