@@ -52,6 +52,19 @@ PLACES(JUMP)
     X(1, q, 4, v4, 0) X(2, q, 4, v4, 3) X(6, q, 4, v4, 4) X(3, q, 4, v4, 5)
 CHOICES(CHOOSE)
 
+// Two numbers choose, and one of the two values needs divisions or a square root
+#define NUMBERS(X) X(lt, <, y) X(ge, >=, y) X(eq, ==, y) X(ne, !=, y) X(over, >, 0.0f)
+#define QUOTIENT(name, op, with) \
+    NOINLINE v4 vector_##name(v4 a, v4 b, v4 t, v4 f)          { float const x = a[1], y = b[1]; v4 const d = t / f; return x op with ? d : a; } \
+    NOINLINE v4 other_##name(v4 a, v4 b, v4 t, v4 f)           { float const x = a[2], y = b[0]; v4 const d = t / f; return x op with ? b : d; } \
+    NOINLINE float root_##name(float x, float y, float t)      { float const r = __builtin_sqrtf(t); return x op with ? r : x; } \
+    NOINLINE v4 scale_##name(float x, float y, v4 t, float f)  { float const k = 1.0f / __builtin_sqrtf(f); v4 const d = t * (v4){ k, k, k, k }; return x op with ? d : t; }
+#define DIVIDE(name, op, with) \
+    { v4 const r = vector_##name(a.q, b.q, t, f), o = other_##name(a.q, b.q, t, f), s = scale_##name(a.f[0], b.f[0], t, 16); \
+      FOR(k, 4) hash = mix(mix(mix(hash, bits(r[k])), bits(o[k])), bits(s[k])); \
+      hash = mix(hash, bits(root_##name(a.f[3], b.f[3], 144))); }
+NUMBERS(QUOTIENT)
+
 // The first vector with a number less than its neighbour, and how many before one is wholly less; the result used twice; two results
 NOINLINE s32 find_any(v4 const * p, v4 b, s32 n) { FOR(i, n) if (COMPARE(2, q, 4, p[i], b) & 16) return i; return -1; }
 NOINLINE s32 find_all(v4 const * p, v4 b, s32 n) { s32 i = 0; while (i < n && !(COMPARE(2, q, 4, p[i], b) & 32)) ++i; return i; }
@@ -82,5 +95,8 @@ void test(void)
         hash = 0;
         CHOICES(PICK)
         put("choices", hash);
+        hash = 0;
+        NUMBERS(DIVIDE)
+        put("quotients", hash);
     }
 }
