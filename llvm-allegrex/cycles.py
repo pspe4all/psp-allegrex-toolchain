@@ -87,10 +87,30 @@ def split(op,args):
     if b.startswith('vcmov'): r=r|{'cc'}
     return r,A[0]
 FPU={**dict.fromkeys('add.s sub.s mul.s mov.s neg.s abs.s cvt.s.w cvt.w.s trunc.w.s round.w.s ceil.w.s floor.w.s'.split(),(1,5)),'div.s':(30,31),'sqrt.s':(29,30)}
-HILO={'mult':3,'multu':3,'madd':3,'maddu':3,'msub':3,'msubu':3,'div':34,'divu':34}
+HILO={'mult':3,'multu':3,'madd':3,'maddu':3,'msub':3,'msubu':3,'div':34,'divu':34} # for a small rt, and a dividend of more than 16 bits
+def span(op,args,old):
+    """(lowest, highest) value, as a signed number, of what an instruction writes, if it says it by itself; old: that of the registers"""
+    a=args[-1] if args else ''; imm=lambda x:int(x,0); known=lambda x:(0,0) if x=='zero' else old.get(x)
+    if op in LOADED: return LOADED[op]
+    if op=='li': v=imm(a)&0xffffffff; return (v-(v>>31<<32),)*2
+    if op=='lui': v=(imm(a)&0xffff)<<16; return (v-(v>>31<<32),)*2
+    if op=='move': return known(a)
+    if op in('addiu','addi','ori') and known(args[1]) and known(args[1])[0]==known(args[1])[1]:
+        v=known(args[1])[0]; v=v+imm(a) if op!='ori' else v|imm(a)&0xffff; return v,v
+    if op=='andi': return 0,imm(a)&0xffff
+    if op=='ext' and imm(a)<32: return 0,(1<<imm(a))-1
+    if op in('seb','seh'): return LOADED['lb' if op=='seb' else 'lh']
+    if op in('slt','sltu','slti','sltiu'): return 0,1
+    if op=='srl' and 0<imm(a)<32: return 0,(1<<32-imm(a))-1
+def bytes_of(what,signed):
+    """How many bytes a multiplication looks at, from 1 to 4; 1 if nobody knows the number, so that the time is never too long"""
+    if not what: return 1
+    low,high=what if signed or what[0]>=0 else (0,0xffffffff) if what[1]>=0 else (what[0]&0xffffffff,what[1]&0xffffffff)
+    n=max(abs(low),abs(high)); return 1+(n>0xff)+(n>0xffff)+(n>0xffffff)
+LOADED={'lbu':(0,0xff),'lb':(-0x80,0x7f),'lhu':(0,0xffff),'lh':(-0x8000,0x7fff)}
 class State:
-    def __init__(s): s.next=0; s.ready={}; s.vnext=0; s.vback=0; s.vissue=0; s.vheld=[]; s.vlast=[-9]*3; s.fdiv=0; s.store=-9; s.madd=0; s.written={}
-    def copy(s): t=State(); t.__dict__.update(s.__dict__); t.ready=dict(s.ready); t.vlast=list(s.vlast); t.written=dict(s.written); return t
+    def __init__(s): s.next=0; s.ready={}; s.vnext=0; s.vback=0; s.vissue=0; s.vheld=[]; s.vlast=[-9]*3; s.fdiv=0; s.store=-9; s.madd=0; s.written={}; s.span={}; s.divide=0
+    def copy(s): t=State(); t.__dict__.update(s.__dict__); t.ready=dict(s.ready); t.vlast=list(s.vlast); t.written=dict(s.written); t.span=dict(s.span); return t
     def step(s,op,args):
         r,w=split(op,args); t=s.next; R=s.ready
         if ISV.match(op) and not op.startswith('bv'):
@@ -118,18 +138,29 @@ class State:
         if op.startswith('bv'): t=max(t,R.get('cc',-9)+1)        # seven instructions after vcmp
         else: t=max([t]+[R.get(x,0) for x in r])
         lat=1
-        if op[:4] in('madd','msub'): t=max(t,s.madd); s.madd=t+4
+        if op[:4] in('mult','madd','msub'):                       # only the size of rt counts
+            n=bytes_of((0,0) if args[-1]=='zero' else s.span.get(args[-1]),op[-1]!='u')
+            if op[:4]!='mult': t=max(t,s.madd); s.madd=t+min(3+n,6)
         if op in FPU:
             p,lat=FPU[op]; t=max(t,s.fdiv)                                       # which holds the whole FPU
         elif op in('lw','lh','lhu','lb','lbu','lwc1','mtc1','mfc1'): lat=3
         elif op.startswith('c.'): lat=1
-        elif op in HILO: lat=HILO[op]
+        elif op[:3]=='div':
+            n=s.span.get(args[-2]); lat=18 if n and n[0]>=0 and n[1]<=(0x7fff if op=='div' else 0xffff) else 34
+        elif op in HILO: lat=2+n
         elif not re.fullmatch(r'nop|mf(?:hi|lo)|move|lui|li|addiu?|addu|subu|and|andi|x?ori?|nor|s[lr][la]v?|sltu?|sltiu?|ins|ext|mov[zn]|max|min|se[bh]|cl[zo]|bitrev|wsb[hw]|rotrv?|s[wbh]|swc1|j|jr|b\w*',op): raise SystemExit('unknown: '+op)
         F=[x for x in w if x.startswith('$f')]
         for x in F: t=max(t,s.written.get(x,0))                   # written after five cycles at least, even if mtc1 gives it after three
         if '(' in args[-1] if args else False: t=max(t,s.store+3)     # a load or a store just after a store
         if op in('sw','sh','sb','swc1'): s.store=t
+        if op=='mfhi': t=max(t,s.divide)                          # the remainder comes one cycle after the quotient
+        if op in HILO: s.divide=t+lat+1 if op[:3]=='div' else 0
         for x in w: R[x]=t+lat
+        if w and not F and op not in HILO:
+            n=span(op,args,s.span)
+            for x in w:
+                if n: s.span[x]=n
+                else: s.span.pop(x,None)
         for x in F: s.written[x]=t+max(5,lat)
         if op in FPU and FPU[op][0]>1: s.fdiv=t+FPU[op][0]
         s.next=t+1

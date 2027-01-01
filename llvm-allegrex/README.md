@@ -102,9 +102,9 @@ check: 78 are exact.
 | `add.s`, `mul.s`, `mov.s` | 1 | 5 |
 | `c.lt.s`, then `bc1t` | 1 | 1 |
 | `div.s`, `sqrt.s` | 30, 29 | 31, 30 |
-| `mult`, then `mflo` | 1 | 3 |
-| `madd` | 4 | 3 |
-| `div` | 1 | 18 for small numbers, 34 for large ones |
+| `mult`, then `mflo` | 1 | 3 to 6, by the size of `rt` |
+| `madd`, `msub` | 4 to 6, by the size of `rt` | 3 to 6 |
+| `div` | 1 | 18 for a small dividend, 34 otherwise; one more for `mfhi` |
 | `sv.s`, `sv.q` | 7: 5 for the processor, 2 more for the memory | |
 | `mfv` | 6 | 3 after these 6 |
 | `vmov`, `lv`, `mtv` | 1 | 3 |
@@ -126,6 +126,10 @@ What the PSP taught us:
 - Three parts may wait before the VFPU. At the fourth, the processor waits too.
 - Two writes to the same register of the FPU are at least 5 cycles apart, even after `mtc1`. So Clang counts 4 cycles for `mtc1`
   and `lwc1`, not 3: the next instruction often writes the same register, and 3 made our test programs 3 % slower by `cycles.py`.
+- An integer product depends on its second operand, `rt`: 3 cycles if it fits in one byte, 4 in two, 5 in three, 6 beyond. So Clang
+  puts the smaller number in `rt`. A division depends on the dividend only: it is small from 0 to 7fffh for `div` (a negative one
+  always takes 34 cycles), and up to ffffh for `divu`. These rules give the exact count for the 8 151 sequences measured for them.
+- `neg.s` and `abs.s` do not change the sign of a NaN. Clang uses both, for `-x` and for `fabsf`.
 - A miss in the data cache costs 54 cycles when they follow each other, and from 58 to 78 for the first.
 
 One cycle is not explained, in `sv` right after `lv` and in repeated `vadd.q`, `sv.q`. Not measured: other clocks, a branch on `vcmp`,
