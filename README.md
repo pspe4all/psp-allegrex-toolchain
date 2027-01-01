@@ -63,6 +63,8 @@ clang --target=mipsallegrexel-sony-psp -G0 -O2 -mvfpu -ffreestanding -I psp-incl
 
 - **Rebuild your libraries.** Code compiled with `-mvfpu` wants a stack aligned on 16 bytes; those built by pspdev
   only promise 8. A library that calls you back, such as `qsort`, can crash your program.
+- **`int32_t` is an `int`** in both compilers, and no longer a `long`. Rebuild also the C++ libraries that use it if they
+  were built before, or by the GCC of pspdev: the names of their functions change.
 - **Do not use the original `pspgum_vfpu` with `-mvfpu`.** It keeps its matrix in the VFPU between two calls, where
   compiled code now writes. [A patch](llvm-allegrex/pspsdk/pspgum_vfpu.patch) corrects it.
 - **Old inline assembly** does not say which VFPU registers it changes. Correct it, or compile it without `-mvfpu`.

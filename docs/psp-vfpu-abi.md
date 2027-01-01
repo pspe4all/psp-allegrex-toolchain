@@ -14,6 +14,8 @@ add rules only where it has none.
 | | Rule |
 |---|---|
 | Integers and pointers | `$a0` to `$a3`, then `$t0` to `$t3`; result in `$v0` |
+| `int32_t`, `uint32_t` | `int` and `unsigned int`, not `long`. The names of the C++ functions depend on it |
+| `int_fast8_t`, `int_fast16_t` | `int`, on 4 bytes; `unsigned int` for `uint_fast8_t` and `uint_fast16_t` |
 | `float` | `$f12` to `$f19`; result in `$f0`. Uses no integer register |
 | `long long`, `double` | A pair of integer registers, the first one even; result in `$v0-$v1` |
 | Structures | Up to 4 bytes: by value. Beyond: by address. Two exceptions below |

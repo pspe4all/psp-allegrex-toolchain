@@ -21,6 +21,8 @@ random () { # GENERATOR NUMBER OPTIONS... : the same program for this computer g
 export -f prog random
 g++ -w -O1 -I. -o $O/builtins.host builtins.cc host.cc && { $O/builtins.host; echo END; } > $O/builtins.txt; rm -f $O/builtins.host
 g++ -w -O1 -I. -Wno-psabi -ffp-contract=off -o $O/lanes.host lanes.cc host.cc && { $O/lanes.host; echo END; } > $O/lanes.txt; rm -f $O/lanes.host
+g++ -w -O1 -I. -Wno-psabi -ffp-contract=off -o $O/between.host between.cc host.cc && { $O/between.host; echo END; } > $O/between.txt; rm -f $O/between.host
+g++ -w -O1 -I. -Wno-psabi -ffp-contract=off -o $O/words.host words.cc host.cc && { $O/words.host; echo END; } > $O/words.txt; rm -f $O/words.host
 J=${TEST_JOBS:-$JOBS}
 {
   i=0; for o in "-O0 -mvfpu" "-O2 -mvfpu" "-O3 -mvfpu -mvfpu-scalar" "-O2 -mvfpu -mvfpu-preserved" "-Os -mvfpu-scalar -mvfpu-regs=m0-m4 -DKEPT=16"; do
@@ -31,6 +33,8 @@ J=${TEST_JOBS:-$JOBS}
     echo "EH='$O/ehrt.o -lsupc++ -L$P/$T/lib' prog eh$i eh.cc -fexceptions -frtti $o"; i=$((i+1)); done
   i=0; for o in "-O0" "-O2" "-O2 -mvfpu -mvfpu-scalar"; do echo "prog builtins$i builtins.cc $o"; cp $O/builtins.txt $O/builtins$i.want; i=$((i+1)); done
   i=0; for o in -O0 -O1 -O2 "-O3 -mvfpu-preserved" "-Os -mvfpu-regs=m0-m4"; do echo "prog lanes$i lanes.cc -mvfpu $o"; cp $O/lanes.txt $O/lanes$i.want; i=$((i+1)); done
+  i=0; for o in -O0 -O1 -O2 -O3 "-O2 -mvfpu-scalar" "-Os -mvfpu-scalar -mvfpu-regs=m0-m4" "-O2 -mvfpu-regs=m0-m4" "-O3 -mvfpu-preserved -funroll-loops"; do echo "prog between$i between.cc -mvfpu $o"; cp $O/between.txt $O/between$i.want; i=$((i+1)); done
+  i=0; for o in -O0 -O1 -O2 -O3 "-O2 -mvfpu-scalar" "-Os -mvfpu-scalar -mvfpu-regs=m0-m4" "-O2 -mvfpu-regs=m0-m4" "-O3 -mvfpu-preserved -funroll-loops"; do echo "prog words$i words.cc -mvfpu $o"; cp $O/words.txt $O/words$i.want; i=$((i+1)); done
   a=${1:-1000}; n=${2:-8}
   while read -r o; do for i in $(seq $a $((a+n-1))); do echo "random gen.py $i $o"; echo "random gen_rows.py $i $o"; echo "random gen_lanes.py $i $o"; done; a=$((a+n)); done <<L
 -O0 -mvfpu
@@ -55,6 +59,8 @@ for h in 1 2; do half 0n $h "-O0"; half 2n $h "-O2"; half 0v $h "-O0 -mvfpu"; ha
 for a in 0n 2n 0v 2v; do for b in 0n 2n 0v 2v; do psp-ld -T link.ld -o $O/struct$a$b.elf $O/crt0.o $O/half${a}1.o $O/half${b}2.o $O/lib.o $LIBGCC; cp $O/half${a}1.s $O/struct$a$b.s; done; done
 # no instruction of the VFPU without the option
 for f in look.cc byref.cc $(ls $O/r*.cc | tail -8); do psp-g++ $F -O2 -fno-exceptions -S -o $O/no.s $f && ! grep -HE '^\s+(v[a-z0-9]+\.|lv\.|sv\.|mtv|mfv|bv)' $O/no.s; done
+# int32_t is int, as in the headers of the PSP, and int_fast8_t too: the names of the functions of C++ depend on it
+a=$(echo 'void f (__INT32_TYPE__, __UINT32_TYPE__, __INT_LEAST32_TYPE__, __INTPTR_TYPE__, __SIZE_TYPE__, __INT_FAST8_TYPE__, __UINT_FAST16_TYPE__) {}' | psp-g++ $F -x c++ -S -o - - | grep '^_Z'); [ "$a" = "_Z1fijiijij:" ] || echo "int32_t: $a"
 # the layout of structures does not depend on the option
 for l in c c++; do for o in -mno-vfpu -mvfpu; do
   a=$(psp-gcc $F -x $l $o -S -o - align.c | sed -n '/^al:/,/^$/p' | awk '/word/{printf "%s ",$2}')

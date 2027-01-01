@@ -26,5 +26,10 @@ Q one_lane_shuffle (Q a, Q b) { return SH (a, b, (QI) { 0, 1, 2, 7 }); } // 2
 float dot3 (const float *p, Q b) { return vfpu_dot3 (vfpu_load3 (p), b); } // 7
 void minus (float *r, Q a) { *r = -vfpu_dot4 (a, a); } // 4
 int is_zero (Q a, int x) { return vfpu_dot3 (a, a) == 0 ? x : 7; } // 8
+Q between (Q a, Q b) { return a * (vfpu_dot4 (a, b) * 2 - 1); } // 6
+Q unit_or_zero (Q a) { float d = vfpu_dot4 (a, a); return a * (d == 0 ? 0 : vfpu_rsqrt (d)); } // 8
 M new_column (M m, Q a, Q b) { return vfpu_set_column4 (m, a + b, 3); } // 2
+struct Node { Node *next; int key; }; void fill (Node *, int);
+int walk (int key, int n) { Node e[8]; fill (e, n); Node *p; for (p = e; p; p = p->next) if (p->key == key) break; return p ? 1 : 2; } // 22
+u sum_bits (const float *p, const float *e) { float s = 0; do s += *p++; while (p != e); union { float f; u i; } x; x.f = s; return x.i; } // 7
 }

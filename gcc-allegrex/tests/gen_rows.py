@@ -48,7 +48,7 @@ class Func:
             if R.random()<.05: m|=m<<1
             z=R.random()
             if z<.1: e.append('%#xu'%((i(1<<32)&m)<<lo&0xffffffff)); continue
-            if hi==32 and R.random()<.5: e.append('(%s >> %d) << %d'%(s,k,lo) if R.random()<.5 else '%s << %d'%(s,lo) if lo else s); continue
+            if hi==32 and R.random()<.5: e.append('((%s >> %d) << %d)'%(s,k,lo) if R.random()<.5 else '(%s << %d)'%(s,lo) if lo else s); continue
             if lo==0 and k+n==32: e.append('%s >> %d'%(s,k) if k else s); continue
             if k==lo and R.random()<.5: e.append('(%s & %#xu)'%(s,m<<lo&0xffffffff)); continue
             e.append(c(['((%s >> %d & %#xu) << %d)','((%s >> %d << %d) & %#xu)'])%((s,k,m,lo)) if 0 else '((%s >> %d & %#xu) << %d)'%(s,k,m,lo) if R.random()<.5 else '(((%s >> %d) << %d) & %#xu)'%(s,k,lo,m<<lo&0xffffffff))
